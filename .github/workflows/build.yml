@@ -59,8 +59,7 @@ jobs:
             -H "Content-Type: application/json" ^
             -d "{\"tag_name\":\"%TAG%\",\"name\":\"TikTweak %TAG%\",\"body\":\"Automated build from CI\",\"draft\":false,\"prerelease\":false}" ^
             -o release.json
-          for /f "tokens=2 delims=:," %%a in ('findstr /C:"\"id\"" release.json') do set RELEASE_ID=%%a
-          set RELEASE_ID=%RELEASE_ID: =%
+          for /f %%i in ('node -e "console.log(JSON.parse(require('fs').readFileSync('release.json','utf8')).id)"') do set RELEASE_ID=%%i
           echo Release ID: %RELEASE_ID%
           for %%f in (dist\*.exe) do (
             echo Uploading %%~nxf...
