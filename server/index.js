@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const { WebSocketServer } = require('ws');
 const http = require('http');
-const { db, queries } = require('./db/schema');
+const { db, queries, genToken } = require('./db/schema');
 const { router: authRouter, requireAuth, loadPlan } = require('./routes/auth');
 const stripeRouter = require('./routes/stripe');
 const { canAccess, canReceiveEvent } = require('./middleware/plan');
@@ -51,10 +51,16 @@ app.get('/api/me', requireAuth, loadPlan, (req, res) => {
   res.json({
     user: { id: user.id, username: user.username, displayName: user.display_name, avatar: user.avatar_url },
     plan: req.plan,
+    widgetToken: user.widget_token,
     subscription: sub ? { status: sub.status, periodEnd: sub.current_period_end } : null,
     config: config ? JSON.parse(config.config) : {},
     bridgeActive: !!bridge,
   });
+});
+
+app.post('/api/regenerate-token', requireAuth, (req, res) => {
+  const row = queries.regenerateToken.get(genToken(), req.session.userId);
+  res.json({ widgetToken: row.widget_token });
 });
 
 app.post('/api/config', requireAuth, express.json({ limit: '64kb' }), (req, res) => {
@@ -83,14 +89,19 @@ app.post('/api/bridge/stop', requireAuth, (req, res) => {
 // URL pattern: /u/:username/:widget.html
 const WIDGETS_DIR = path.join(__dirname, '..', 'widgets');
 
+// Widget URL: /u/:username/:widget?key=TOKEN
 app.get('/u/:username/:widget', loadPlan, (req, res) => {
   const { username, widget } = req.params;
+  const key = req.query.key;
 
-  // Allowlist: only alphanumeric, hyphens, and .html extension
   if (!/^[a-z0-9-]+\.html$/.test(widget)) return res.status(400).end();
 
   const user = queries.getUserByUsername.get(username);
   if (!user) return res.status(404).send('User not found');
+
+  if (!key || key !== user.widget_token) {
+    return res.status(403).send('Invalid or missing widget key');
+  }
 
   const sub = queries.getActiveSub.get(user.id);
   const plan = sub?.plan || 'free';
@@ -106,7 +117,8 @@ app.get('/u/:username/:widget', loadPlan, (req, res) => {
   let html = fs.readFileSync(fp, 'utf8');
   const safeHost = escapeHtml(req.headers.host || 'localhost');
   const safeUsername = escapeHtml(user.username);
-  const wsTag = `<script>window.__wsUrl="wss://${safeHost}/ws/${safeUsername}";window.__userId=${user.id};</script>`;
+  const safeKey = escapeHtml(user.widget_token);
+  const wsTag = `<script>window.__wsUrl="wss://${safeHost}/ws/${safeUsername}?key=${safeKey}";window.__userId=${user.id};</script>`;
   html = html.replace('</head>', wsTag + '</head>');
   res.type('html').send(html);
 });
@@ -123,14 +135,19 @@ const wss = new WebSocketServer({ noServer: true });
 
 const MAX_WS_PER_USER = 50;
 
+// WebSocket URL: /ws/:username?key=TOKEN
 server.on('upgrade', (req, socket, head) => {
   sessionMiddleware(req, {}, () => {
-    const match = req.url.match(/^\/ws\/([a-zA-Z0-9_.-]+)$/);
+    const parsed = new URL(req.url, 'http://localhost');
+    const match = parsed.pathname.match(/^\/ws\/([a-zA-Z0-9_.-]+)$/);
     if (!match) { socket.destroy(); return; }
     const username = match[1];
+    const key = parsed.searchParams.get('key');
 
     const user = queries.getUserByUsername.get(username);
     if (!user) { socket.destroy(); return; }
+
+    if (!key || key !== user.widget_token) { socket.destroy(); return; }
 
     const existing = bridgeManager.clientCount(user.id);
     if (existing >= MAX_WS_PER_USER) { socket.destroy(); return; }

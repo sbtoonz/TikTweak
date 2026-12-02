@@ -21,6 +21,7 @@ db.exec(`
     username      TEXT    UNIQUE NOT NULL,
     display_name  TEXT,
     avatar_url    TEXT,
+    widget_token  TEXT    UNIQUE NOT NULL,
     created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     last_login    TEXT    NOT NULL DEFAULT (datetime('now'))
   );
@@ -87,20 +88,28 @@ db.exec(`
 `);
 
 // --- Prepared statements for hot paths ---
+const crypto = require('crypto');
+function genToken() { return crypto.randomBytes(24).toString('base64url'); }
+
 const queries = {
   getUserByTiktokId:  db.prepare('SELECT * FROM users WHERE tiktok_id = ?'),
   getUserByUsername:   db.prepare('SELECT * FROM users WHERE username = ?'),
   getUserById:        db.prepare('SELECT * FROM users WHERE id = ?'),
+  getUserByToken:     db.prepare('SELECT * FROM users WHERE widget_token = ?'),
 
   upsertUser: db.prepare(`
-    INSERT INTO users (tiktok_id, username, display_name, avatar_url, last_login)
-    VALUES (?, ?, ?, ?, datetime('now'))
+    INSERT INTO users (tiktok_id, username, display_name, avatar_url, widget_token, last_login)
+    VALUES (?, ?, ?, ?, ?, datetime('now'))
     ON CONFLICT(tiktok_id) DO UPDATE SET
       username = excluded.username,
       display_name = excluded.display_name,
       avatar_url = excluded.avatar_url,
       last_login = datetime('now')
     RETURNING *
+  `),
+
+  regenerateToken: db.prepare(`
+    UPDATE users SET widget_token = ? WHERE id = ? RETURNING widget_token
   `),
 
   getActiveSub: db.prepare(`
@@ -147,4 +156,4 @@ const queries = {
   `),
 };
 
-module.exports = { db, queries };
+module.exports = { db, queries, genToken };

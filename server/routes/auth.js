@@ -1,6 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
-const { queries } = require('../db/schema');
+const { queries, genToken } = require('../db/schema');
 
 const router = express.Router();
 
@@ -61,7 +61,8 @@ router.get('/callback', async (req, res) => {
       profile.open_id,
       profile.username || profile.open_id,
       profile.display_name || profile.username || 'Streamer',
-      profile.avatar_url || null
+      profile.avatar_url || null,
+      genToken()
     );
 
     req.session.userId = user.id;
