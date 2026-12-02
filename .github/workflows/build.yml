@@ -11,13 +11,11 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: cmd
     steps:
       - uses: actions/checkout@v4
 
       - name: Ensure Rust toolchain
+        shell: cmd
         run: |
           rustup default stable
           rustup update stable
@@ -25,41 +23,29 @@ jobs:
           cargo --version
 
       - name: Install bridge dependencies
+        shell: cmd
         run: cd tiktok-bridge && npm ci
 
       - name: Package bridge archive
+        shell: cmd
         run: tar -czf src-tauri\bridge-pkg.tar.gz tiktok-bridge
 
       - name: Copy Node.js sidecar
+        shell: cmd
         run: |
           if not exist "src-tauri\binaries" mkdir "src-tauri\binaries"
           for /f "tokens=*" %%i in ('where node') do copy /Y "%%i" "src-tauri\binaries\node-x86_64-pc-windows-msvc.exe" >nul
 
       - name: Install Tauri CLI
+        shell: cmd
         run: npm install -g @tauri-apps/cli@2
 
       - name: Build
+        shell: cmd
         run: cd src-tauri && npx tauri build
 
-  release:
-    needs: build
-    runs-on: windows-latest
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Rebuild for release
-        shell: cmd
-        run: |
-          rustup default stable
-          cd tiktok-bridge && npm ci && cd ..
-          tar -czf src-tauri\bridge-pkg.tar.gz tiktok-bridge
-          if not exist "src-tauri\binaries" mkdir "src-tauri\binaries"
-          for /f "tokens=*" %%i in ('where node') do copy /Y "%%i" "src-tauri\binaries\node-x86_64-pc-windows-msvc.exe" >nul
-          npm install -g @tauri-apps/cli@2
-          cd src-tauri && npx tauri build
-
       - name: Create Gitea Release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
