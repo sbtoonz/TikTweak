@@ -118,7 +118,7 @@ obs-overlay/
 │   ├── youtube.js           # YouTube song queue
 │   ├── spotify.js           # Spotify integration
 │   └── sounds.js            # Sound alert rules
-├── *.html                  # OBS widget files (served via HTTP :8766)
+├── widgets/                # OBS widget HTML files (served via HTTP :8766)
 ├── gift_images/            # 1,620 TikTok gift images (.webp)
 ├── theme.js                # Shared theme engine for widgets
 └── config.js               # User config (generated, gitignored)

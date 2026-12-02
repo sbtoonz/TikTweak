@@ -175,7 +175,11 @@ const httpServer = http.createServer((req, res) => {
 
   const url = decodeURIComponent(req.url.split('?')[0]);
   if (url.includes('..')) { res.writeHead(403); res.end(); return; }
-  const fp = path.join(STATIC_ROOT, url === '/' ? 'test-panel.html' : url);
+  const rawPath = url === '/' ? 'widgets/test-panel.html' : url;
+  let fp = path.join(STATIC_ROOT, rawPath);
+  if (!fs.existsSync(fp) && !rawPath.startsWith('widgets/')) {
+    fp = path.join(STATIC_ROOT, 'widgets', rawPath);
+  }
   fs.readFile(fp, (err, data) => {
     if (err) { res.writeHead(404); res.end('404'); return; }
     const ext = path.extname(fp).toLowerCase();
