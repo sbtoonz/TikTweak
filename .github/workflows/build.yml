@@ -13,14 +13,9 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
-        shell: pwsh
+        shell: cmd
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
 
       - name: Ensure Rust toolchain
         run: |
@@ -30,23 +25,21 @@ jobs:
           cargo --version
 
       - name: Install bridge dependencies
-        run: npm ci
-        working-directory: tiktok-bridge
+        run: cd tiktok-bridge && npm ci
 
       - name: Package bridge archive
-        run: tar -czf src-tauri/bridge-pkg.tar.gz tiktok-bridge
+        run: tar -czf src-tauri\bridge-pkg.tar.gz tiktok-bridge
 
       - name: Copy Node.js sidecar
         run: |
-          New-Item -ItemType Directory -Force -Path src-tauri/binaries | Out-Null
-          Copy-Item (Get-Command node).Source src-tauri/binaries/node-x86_64-pc-windows-msvc.exe
+          if not exist "src-tauri\binaries" mkdir "src-tauri\binaries"
+          for /f "tokens=*" %%i in ('where node') do copy /Y "%%i" "src-tauri\binaries\node-x86_64-pc-windows-msvc.exe" >nul
 
       - name: Install Tauri CLI
         run: npm install -g @tauri-apps/cli@2
 
       - name: Build
-        run: npx tauri build
-        working-directory: src-tauri
+        run: cd src-tauri && npx tauri build
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
