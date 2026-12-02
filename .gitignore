@@ -33,5 +33,12 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Server
+server/node_modules/
+server/.env
+server/*.db
+server/*.db-wal
+server/*.db-shm
+
 # Claude Code
 .claude/
