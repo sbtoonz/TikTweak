@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Song Queue</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#1e1e2e;color:#cdd6f4;font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;overflow:hidden;height:100vh;display:flex;flex-direction:column}
+  .header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#181825;border-bottom:1px solid #313244;flex-shrink:0}
+  .header h1{font-size:13px;font-weight:600;color:#cba6f7}
+  .dot{width:8px;height:8px;border-radius:50%;background:#f38ba8;flex-shrink:0}
+  .dot.on{background:#a6e3a1}
+  .now-playing{padding:10px;background:#181825;border-bottom:1px solid #313244;flex-shrink:0}
+  .np-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#f38ba8;margin-bottom:4px}
+  .np-title{font-size:15px;font-weight:700;color:#cdd6f4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-meta{font-size:12px;color:#a6adc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-requester{font-size:11px;color:#a6e3a1;margin-top:2px}
+  .np-empty{color:#6c7086;font-style:italic}
+  .controls{display:flex;gap:6px;padding:6px 10px;background:#181825;border-bottom:1px solid #313244;flex-shrink:0}
+  .controls button{background:#313244;color:#cdd6f4;border:none;border-radius:4px;padding:4px 12px;font-size:12px;cursor:pointer;flex:1}
+  .controls button:hover{background:#45475a}
+  .controls button:active{background:#585b70}
+  .vol-row{display:flex;align-items:center;gap:6px;padding:4px 10px;background:#181825;border-bottom:1px solid #313244;flex-shrink:0;font-size:11px;color:#6c7086}
+  .vol-row input[type=range]{flex:1;accent-color:#cba6f7}
+  .queue-list{flex:1;overflow-y:auto;padding:4px 0}
+  .queue-list::-webkit-scrollbar{width:6px}
+  .queue-list::-webkit-scrollbar-thumb{background:#45475a;border-radius:3px}
+  .q-item{display:flex;gap:8px;padding:6px 10px;border-bottom:1px solid #21212e;align-items:center}
+  .q-item:hover{background:#181825}
+  .q-num{color:#6c7086;font-size:11px;min-width:20px;text-align:right;font-variant-numeric:tabular-nums}
+  .q-info{flex:1;overflow:hidden}
+  .q-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .q-meta{font-size:11px;color:#6c7086;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .empty{text-align:center;padding:40px;color:#6c7086}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Song Queue</h1>
+  <div class="dot" id="dot"></div>
+</div>
+<div class="now-playing" id="np">
+  <div class="np-label">Now Playing</div>
+  <div class="np-empty">Nothing playing</div>
+</div>
+<div class="controls">
+  <button id="btn-skip">⏭ Skip</button>
+</div>
+<div class="vol-row">
+  <span>🔊</span>
+  <input type="range" id="volume" min="0" max="100" value="50">
+  <span id="vol-val">50%</span>
+</div>
+<div class="queue-list" id="queue">
+  <div class="empty">Queue is empty</div>
+</div>
+
+<script>
+let ws = null;
+const queue = [];
+let currentTrack = null;
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function renderNP() {
+  const el = document.getElementById('np');
+  if (!currentTrack) {
+    el.innerHTML = '<div class="np-label">Now Playing</div><div class="np-empty">Nothing playing</div>';
+    return;
+  }
+  el.innerHTML = `<div class="np-label">Now Playing</div>
+    <div class="np-title">${esc(currentTrack.title || currentTrack.name || '—')}</div>
+    <div class="np-meta">${esc(currentTrack.channel || currentTrack.artist || '—')}</div>
+    <div class="np-requester">requested by ${esc(currentTrack.nickname || '—')}</div>`;
+}
+
+function renderQueue() {
+  const el = document.getElementById('queue');
+  if (!queue.length) { el.innerHTML = '<div class="empty">Queue is empty</div>'; return; }
+  el.innerHTML = queue.map((q, i) =>
+    `<div class="q-item"><span class="q-num">${i + 1}</span><div class="q-info"><div class="q-title">${esc(q.title || q.name || '?')}</div><div class="q-meta">${esc(q.channel || q.artist || '')} · ${esc(q.nickname || '?')}</div></div></div>`
+  ).join('');
+}
+
+function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+document.getElementById('btn-skip').addEventListener('click', () => wsSend({ type: 'musicSkip' }));
+document.getElementById('volume').addEventListener('input', (e) => {
+  document.getElementById('vol-val').textContent = e.target.value + '%';
+  wsSend({ type: 'musicVolume', volume: parseInt(e.target.value) });
+});
+
+function connectWS() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onopen = () => document.getElementById('dot').classList.add('on');
+  ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 3000); };
+  ws.onerror = () => ws.close();
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ytPlay') {
+        queue.push({ title: msg.title, channel: msg.channel, nickname: msg.nickname, videoId: msg.videoId });
+        if (!currentTrack) {
+          currentTrack = queue.shift();
+          renderNP();
+        }
+        renderQueue();
+      }
+      if (msg.type === 'songQueued') {
+        if (msg.track?.source === 'spotify') {
+          queue.push({ title: msg.track.name, channel: msg.track.artist, nickname: msg.nickname });
+          if (!currentTrack) {
+            currentTrack = queue.shift();
+            renderNP();
+          }
+          renderQueue();
+        }
+      }
+      if (msg.type === 'musicSkip') {
+        currentTrack = queue.length ? queue.shift() : null;
+        renderNP();
+        renderQueue();
+      }
+    } catch(_) {}
+  };
+}
+
+connectWS();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=120">
+<title>Music Player</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600&family=Share+Tech+Mono&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#0a0514;
+    --font-heading:'Orbitron',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:400px;height:120px;overflow:hidden;background:transparent;font-family:var(--font-body)}
+  .player{
+    display:flex;align-items:center;gap:12px;padding:10px 14px;
+    background:rgba(0,0,0,0.7);border-radius:10px;border:1px solid var(--neon-dim);
+    max-width:400px;
+  }
+  .player.hidden{display:none}
+  .thumb{width:60px;height:60px;border-radius:6px;object-fit:cover;border:2px solid var(--neon-dim)}
+  .info{flex:1;overflow:hidden}
+  .now-playing{font-family:var(--font-heading);font-size:9px;letter-spacing:2px;color:var(--accent);text-transform:uppercase}
+  .title{font-size:15px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:12px;color:var(--text);opacity:0.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .requester{font-family:var(--font-mono);font-size:11px;color:var(--green)}
+  @keyframes slide-in{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+  .show{animation:slide-in 0.4s ease-out}
+  #yt-player{position:absolute;top:-9999px;width:1px;height:1px;opacity:0}
+  .activate{
+    display:flex;align-items:center;justify-content:center;
+    width:400px;height:120px;
+    background:rgba(0,0,0,0.85);border-radius:10px;border:1px solid var(--neon-dim);
+    cursor:pointer;user-select:none;
+  }
+  .activate span{
+    font-family:var(--font-heading);font-size:13px;letter-spacing:2px;
+    color:var(--neon-bright);text-transform:uppercase;
+  }
+  .activate:hover span{color:#fff}
+  .activate.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="activate" id="activate">
+  <span>&#9654; Click to enable audio</span>
+</div>
+<div class="player hidden" id="player">
+  <img class="thumb" id="thumb" src="" alt="">
+  <div class="info">
+    <div class="now-playing">NOW PLAYING</div>
+    <div class="title" id="title">—</div>
+    <div class="meta"><span id="channel">—</span></div>
+    <div class="requester">requested by <span id="requester">—</span></div>
+  </div>
+</div>
+<div id="yt-player"></div>
+
+<script>
+let player = null;
+let ytReady = false;
+const queue = [];
+let playing = false;
+let activated = false;
+
+// OBS browser sources don't enforce autoplay policy — auto-activate
+if (window.obsstudio || navigator.userAgent.includes('OBS')) {
+  activated = true;
+  document.getElementById('activate').classList.add('hidden');
+}
+
+document.getElementById('activate').addEventListener('click', () => {
+  activated = true;
+  document.getElementById('activate').classList.add('hidden');
+  processQueue();
+});
+
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+window.onYouTubeIframeAPIReady = function() {
+  player = new YT.Player('yt-player', {
+    height: '1', width: '1',
+    playerVars: { autoplay: 0, controls: 0 },
+    events: {
+      onReady: () => { ytReady = true; console.log('[MUSIC] YouTube player ready'); processQueue(); },
+      onStateChange: (e) => {
+        if (e.data === YT.PlayerState.ENDED) { playing = false; processQueue(); }
+      },
+      onError: () => { playing = false; processQueue(); },
+    }
+  });
+};
+
+function processQueue() {
+  if (!activated || playing || !queue.length || !ytReady) return;
+  playing = true;
+  const item = queue.shift();
+  player.loadVideoById(item.videoId);
+  document.getElementById('title').textContent = item.title || '—';
+  document.getElementById('channel').textContent = item.channel || '—';
+  document.getElementById('requester').textContent = item.nickname || '—';
+  document.getElementById('thumb').src = item.thumbnail || `https://img.youtube.com/vi/${item.videoId}/mqdefault.jpg`;
+  const el = document.getElementById('player');
+  el.classList.remove('hidden');
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function connectWS() {
+  let ws;
+  const port = window.__bridgePort || 8765;
+  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  ws.onopen = () => console.log('[MUSIC] Connected to bridge');
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ytPlay') {
+        queue.push(msg);
+        processQueue();
+      }
+      if (msg.type === 'musicSkip') {
+        if (player && ytReady) player.stopVideo();
+        playing = false;
+        processQueue();
+      }
+      if (msg.type === 'musicVolume') {
+        if (player && ytReady) player.setVolume(msg.volume || 50);
+      }
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BRB / Pause</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Bebas+Neue&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    width:1080px;height:1920px;overflow:hidden;
+    background:#1a1a1a;font-family:'Inter',sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  #topo{position:absolute;top:0;left:0;width:1080px;height:1920px;z-index:0;opacity:0.18}
+  .center{
+    position:relative;z-index:10;text-align:center;
+    padding:0 60px;
+  }
+  .label{
+    font-family:'Inter',sans-serif;font-weight:700;
+    font-size:28px;letter-spacing:6px;text-transform:uppercase;
+    color:rgba(255,255,255,0.6);margin-bottom:12px;
+  }
+  .title{
+    font-family:'Bebas Neue',sans-serif;font-weight:400;
+    font-size:160px;letter-spacing:8px;text-transform:uppercase;
+    color:#ffffff;line-height:0.9;
+  }
+  .brand{
+    font-family:'Inter',sans-serif;font-weight:900;
+    font-size:16px;letter-spacing:8px;text-transform:uppercase;
+    color:rgba(255,255,255,0.25);
+    position:absolute;bottom:80px;left:50%;transform:translateX(-50%);
+    white-space:nowrap;z-index:10;
+  }
+  .divider{
+    width:200px;height:2px;background:rgba(255,255,255,0.15);
+    margin:40px auto 0;
+  }
+</style>
+</head>
+<body>
+<canvas id="topo" width="1080" height="1920"></canvas>
+<div class="center">
+  <div class="label">I'll be right back</div>
+  <div class="title">PAUSE</div>
+  <div class="divider"></div>
+</div>
+<div class="brand">JUSTNOTHING.CO7</div>
+<script>
+(function(){
+  var c=document.getElementById('topo'),x=c.getContext('2d');
+  function h(a,b){var n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
+  function n(px,py){
+    var ix=Math.floor(px),iy=Math.floor(py),fx=px-ix,fy=py-iy;
+    fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);
+    var a=h(ix,iy),b=h(ix+1,iy),e=h(ix,iy+1),d=h(ix+1,iy+1);
+    return a+(b-a)*fx+(e-a)*fy+(a-b-e+d)*fx*fy;
+  }
+  function f(px,py){return n(px,py)*.5+n(px*2.02+5.3,py*2.02+1.7)*.25+n(px*3.98+8.1,py*3.98+3.2)*.125+n(px*8.06+13.4,py*8.06+7.9)*.0625}
+  var S=5,SC=.007,LV=14,W=1080,H=1920;
+  var cols=Math.ceil(W/S)+1,rows=Math.ceil(H/S)+1;
+  var g=new Float32Array(rows*cols);
+  for(var r=0;r<rows;r++)for(var cc=0;cc<cols;cc++)g[r*cols+cc]=f(cc*S*SC+100,r*S*SC+50);
+  x.strokeStyle='#888';x.lineWidth=1.5;x.lineCap='round';
+  for(var lv=1;lv<LV;lv++){
+    var th=lv/LV;x.beginPath();
+    for(r=0;r<rows-1;r++)for(cc=0;cc<cols-1;cc++){
+      var tl=g[r*cols+cc],tr=g[r*cols+cc+1],bl=g[(r+1)*cols+cc],br=g[(r+1)*cols+cc+1];
+      var bits=(tl>=th?8:0)|(tr>=th?4:0)|(br>=th?2:0)|(bl>=th?1:0);
+      if(!bits||bits===15)continue;
+      var px=cc*S,py=r*S;
+      var tp=px+(th-tl)/(tr-tl)*S,rt=py+(th-tr)/(br-tr)*S,bt=px+(th-bl)/(br-bl)*S,lt=py+(th-tl)/(bl-tl)*S;
+      var segs;
+      switch(bits){
+        case 1:case 14:segs=[[px,lt,bt,py+S]];break;
+        case 2:case 13:segs=[[bt,py+S,px+S,rt]];break;
+        case 3:case 12:segs=[[px,lt,px+S,rt]];break;
+        case 4:case 11:segs=[[tp,py,px+S,rt]];break;
+        case 5:segs=[[px,lt,tp,py],[bt,py+S,px+S,rt]];break;
+        case 6:case 9:segs=[[tp,py,bt,py+S]];break;
+        case 7:case 8:segs=[[px,lt,tp,py]];break;
+        case 10:segs=[[tp,py,px+S,rt],[px,lt,bt,py+S]];break;
+        default:continue;
+      }
+      for(var i=0;i<segs.length;i++){x.moveTo(segs[i][0],segs[i][1]);x.lineTo(segs[i][2],segs[i][3])}
+    }
+    x.stroke();
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=500, height=500">
+<title>Wheel of Fortune</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#0a0514;
+    --font-heading:'Bungee',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:500px;height:500px;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center}
+  .container{position:relative;width:400px;height:400px}
+  canvas{display:block}
+  .pointer{
+    position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+    width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;
+    border-top:30px solid var(--gold);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));z-index:2;
+  }
+  .result{
+    position:absolute;bottom:-40px;left:0;right:0;text-align:center;
+    font-family:var(--font-heading);font-size:24px;color:var(--gold);
+    text-shadow:2px 2px 0 #000;opacity:0;transition:opacity 0.3s;
+  }
+  .result.show{opacity:1}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="400" height="400"></canvas>
+  <div class="result" id="result"></div>
+</div>
+<script>
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const W = 400, R = W / 2 - 10;
+
+let items = ['100 coins', '50 coins', 'Nothing', '200 coins', 'Bonus!', '10 coins', 'Jackpot!', '25 coins'];
+const COLORS = ['#b44dff','#ff44cc','#ffd700','#44ffaa','#7b2fba','#d580ff','#ff8844','#44ccff'];
+let angle = 0;
+let spinning = false;
+
+function draw() {
+  ctx.clearRect(0, 0, W, W);
+  const n = items.length;
+  const arc = (Math.PI * 2) / n;
+  for (let i = 0; i < n; i++) {
+    const start = angle + i * arc;
+    ctx.beginPath();
+    ctx.moveTo(W/2, W/2);
+    ctx.arc(W/2, W/2, R, start, start + arc);
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Text
+    ctx.save();
+    ctx.translate(W/2, W/2);
+    ctx.rotate(start + arc/2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px Rajdhani, sans-serif';
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 4;
+    ctx.fillText(items[i], R - 15, 5);
+    ctx.restore();
+  }
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(W/2, W/2, 25, 0, Math.PI*2);
+  ctx.fillStyle = '#1a1a2e';
+  ctx.fill();
+  ctx.strokeStyle = var_neon();
+  ctx.lineWidth = 3;
+  ctx.stroke();
+}
+
+function var_neon() { return getComputedStyle(document.documentElement).getPropertyValue('--neon').trim() || '#b44dff'; }
+
+function spin(targetIdx) {
+  if (spinning) return;
+  spinning = true;
+  document.getElementById('result').className = 'result';
+  const n = items.length;
+  const arc = (Math.PI * 2) / n;
+  const target = typeof targetIdx === 'number' ? targetIdx : Math.floor(Math.random() * n);
+  // Target angle: pointer at top (3π/2), center of target segment
+  const targetAngle = (Math.PI * 2) * 5 + (Math.PI * 1.5) - (target * arc + arc / 2);
+  const startAngle = angle;
+  const totalSpin = targetAngle - startAngle;
+  const duration = 4000;
+  const startTime = performance.now();
+  function animate(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3); // ease out cubic
+    angle = startAngle + totalSpin * ease;
+    draw();
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      spinning = false;
+      const result = items[target];
+      document.getElementById('result').textContent = result;
+      document.getElementById('result').className = 'result show';
+      broadcast({ type: 'wheelResult', result, index: target });
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+let ws;
+function broadcast(data) { if (ws?.readyState === 1) ws.send(JSON.stringify(data)); }
+
+function connectWS() {
+  const port = window.__bridgePort || 8765;
+  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'wheelSpin') spin(msg.targetIdx);
+      if (msg.type === 'wheelConfig') { items = msg.items || items; draw(); }
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+draw();
+</script>
+</body>
+</html>

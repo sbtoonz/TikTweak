@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=400">
+<title>Follower Count</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#1a1a2e;
+    --font-heading:'Inter',sans-serif;
+    --font-body:'Inter',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    width:400px;height:400px;overflow:hidden;
+    background:var(--bg);
+    font-family:var(--font-body);
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+
+  /* Topographic contour pattern */
+  .topo{
+    position:absolute;inset:0;
+    opacity:0.08;
+    background:
+      radial-gradient(ellipse 300px 200px at 20% 30%, transparent 60%, rgba(255,255,255,0.3) 61%, transparent 62%),
+      radial-gradient(ellipse 250px 180px at 70% 20%, transparent 60%, rgba(255,255,255,0.25) 61%, transparent 62%),
+      radial-gradient(ellipse 350px 250px at 50% 60%, transparent 60%, rgba(255,255,255,0.3) 61%, transparent 62%),
+      radial-gradient(ellipse 200px 300px at 80% 70%, transparent 60%, rgba(255,255,255,0.25) 61%, transparent 62%),
+      radial-gradient(ellipse 280px 220px at 30% 80%, transparent 60%, rgba(255,255,255,0.2) 61%, transparent 62%),
+      radial-gradient(ellipse 320px 180px at 60% 40%, transparent 55%, rgba(255,255,255,0.2) 56%, transparent 57%),
+      radial-gradient(ellipse 180px 260px at 15% 55%, transparent 55%, rgba(255,255,255,0.2) 56%, transparent 57%),
+      radial-gradient(ellipse 400px 300px at 50% 50%, transparent 50%, rgba(255,255,255,0.15) 51%, transparent 52%),
+      radial-gradient(ellipse 350px 280px at 40% 35%, transparent 45%, rgba(255,255,255,0.15) 46%, transparent 47%),
+      radial-gradient(ellipse 300px 350px at 65% 55%, transparent 45%, rgba(255,255,255,0.12) 46%, transparent 47%);
+    pointer-events:none;
+  }
+
+  .widget{
+    display:flex;flex-direction:column;align-items:center;
+    gap:2px;z-index:1;
+  }
+
+  .avatar-ring{
+    width:80px;height:80px;border-radius:50%;
+    padding:2px;
+    background:rgba(255,255,255,0.2);
+  }
+  .avatar{
+    width:100%;height:100%;border-radius:50%;
+    object-fit:cover;
+    border:2px solid #1a1a2e;
+    background:#2a2a3e;
+  }
+  .avatar-placeholder{
+    width:100%;height:100%;border-radius:50%;
+    border:2px solid #1a1a2e;
+    background:#2a2a3e;
+    display:flex;align-items:center;justify-content:center;
+    font-size:30px;color:#555;
+  }
+
+  .name{
+    font-weight:700;font-size:17px;color:#fff;
+    margin-top:8px;
+  }
+  .handle{
+    font-weight:400;font-size:12px;color:rgba(255,255,255,0.4);
+    margin-top:-1px;
+  }
+
+  .count{
+    font-weight:300;font-size:64px;color:#fff;
+    line-height:1;margin-top:12px;
+    letter-spacing:-1px;
+  }
+
+  .label{
+    font-weight:700;font-size:13px;
+    letter-spacing:5px;text-transform:uppercase;
+    color:rgba(255,255,255,0.6);
+    margin-top:2px;
+  }
+
+  @keyframes count-pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .pop{animation:count-pop 0.35s cubic-bezier(.34,1.56,.64,1)}
+</style>
+</head>
+<body>
+<div class="topo"></div>
+<div class="widget">
+  <div class="avatar-ring" id="ring">
+    <div id="avatarWrap"><div class="avatar-placeholder">👤</div></div>
+  </div>
+  <div class="name" id="displayName">Loading...</div>
+  <div class="handle" id="handle">@...</div>
+  <div class="count" id="count">0</div>
+  <div class="label">FOLLOWERS</div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+let followerCount = parseInt(params.get('start')) || 0;
+let avatarLoaded = false;
+const showProfile = params.get('profile') !== '0';
+
+if (!showProfile) {
+  document.getElementById('ring').style.display = 'none';
+  document.getElementById('displayName').style.display = 'none';
+  document.getElementById('handle').style.display = 'none';
+}
+
+const elCount = document.getElementById('count');
+const elName = document.getElementById('displayName');
+const elHandle = document.getElementById('handle');
+const elAvatarWrap = document.getElementById('avatarWrap');
+
+elCount.textContent = formatNum(followerCount);
+
+function formatNum(n) {
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 10000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+  return n.toLocaleString();
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function setAvatar(url) {
+  if (!url || avatarLoaded) return;
+  avatarLoaded = true;
+  elAvatarWrap.innerHTML = `<img class="avatar" src="${esc(url)}" onerror="this.outerHTML='<div class=avatar-placeholder>👤</div>'">`;
+}
+
+function bump(animate) {
+  elCount.textContent = formatNum(followerCount);
+  if (animate) {
+    elCount.classList.remove('pop'); void elCount.offsetWidth; elCount.classList.add('pop');
+  }
+}
+
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'roomInfo') {
+        if (msg.followerCount) { followerCount = msg.followerCount; bump(false); }
+        if (msg.avatarUrl) setAvatar(msg.avatarUrl);
+        if (msg.nickname) {
+          elName.textContent = msg.nickname;
+          elHandle.textContent = '@' + (msg.username || msg.nickname);
+        }
+      }
+      if (msg.type === 'follow') {
+        followerCount++;
+        bump(true);
+      }
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

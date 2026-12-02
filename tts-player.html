@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TTS Player</title>
+<style>
+  *{margin:0;padding:0}
+  body{width:1px;height:1px;overflow:hidden;background:transparent}
+</style>
+</head>
+<body>
+<script>
+// Invisible 1x1 OBS browser source — plays TTS audio sequentially
+const queue = [];
+let playing = false;
+let current = null;
+let volume = 1.0;
+
+let watchdog = null;
+function process() {
+  if (playing || !queue.length) return;
+  playing = true;
+  const { b64 } = queue.shift();
+  const audio = new Audio('data:audio/wav;base64,' + b64);
+  audio.volume = volume;
+  current = audio;
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(watchdog);
+    playing = false;
+    current = null;
+    audio.pause();
+    audio.src = '';
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ttsPlaybackDone' }));
+    setTimeout(process, 300);
+  };
+  audio.onended = done;
+  audio.onerror = done;
+  watchdog = setTimeout(done, 30000);
+  audio.play().catch(done);
+}
+
+let ws, reconnectTimer;
+function connect() {
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  ws.onopen = () => console.log('[TTS-PLAYER] Connected');
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ttsAudio') {
+        queue.push({ b64: msg.audio });
+        process();
+      }
+      if (msg.type === 'ttsSkipPlayback') {
+        queue.length = 0;
+        playing = false;
+        if (current) { current.pause(); current.src = ''; current = null; }
+      }
+      if (msg.type === 'ttsVolume') volume = (msg.volume || 100) / 100;
+    } catch(_) {}
+  };
+  ws.onclose = () => { clearTimeout(reconnectTimer); reconnectTimer = setTimeout(connect, 5000); };
+  ws.onerror = () => ws.close();
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=120, height=600">
+<title>Hype Meter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon: #666;
+    --neon-bright: #aaa;
+    --neon-dim: #444;
+    --neon-glow: rgba(255,255,255,0.2);
+    --accent: #888;
+    --gold: #ffd700;
+    --green: #44ffaa;
+    --bg-solid: #1a1a1a;
+    --text: #e0e0e0;
+  }
+
+  body {
+    width: 120px;
+    height: 600px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    position: relative;
+  }
+
+  .container {
+    position: absolute;
+    top: 10px; bottom: 10px;
+    left: 15px; right: 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--neon-bright);
+    text-shadow: 0 0 8px var(--neon-glow), 0 0 20px var(--neon-glow);
+    margin-bottom: 8px;
+  }
+
+  .pct {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    color: var(--neon-bright);
+    text-shadow: 0 0 6px var(--neon-glow);
+    margin-bottom: 6px;
+  }
+
+  .bar-wrap {
+    flex: 1;
+    width: 50px;
+    position: relative;
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(26,26,26,0.8);
+    box-shadow: 0 0 12px rgba(255,255,255,0.15), inset 0 0 20px rgba(0,0,0,0.5);
+  }
+
+  /* Grid lines */
+  .bar-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent,
+      transparent 18px,
+      rgba(255,255,255,0.08) 18px,
+      rgba(255,255,255,0.08) 19px
+    );
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .fill {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    border-radius: 0 0 4px 4px;
+    transition: height 0.3s ease-out;
+  }
+
+  .fill-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  /* Tick marks */
+  .tick {
+    position: absolute;
+    right: -28px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .tick::before {
+    content: '—';
+    font-size: 8px;
+  }
+
+  .max-hype {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-shadow: 0 0 10px var(--gold), 0 0 30px var(--gold);
+    opacity: 0;
+    z-index: 10;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 120px;
+    height: 600px;
+    pointer-events: none;
+    z-index: 20;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="title">HYPE</div>
+  <div class="pct" id="pct">0%</div>
+  <div class="bar-wrap" id="barWrap">
+    <div class="fill" id="fill">
+      <div class="fill-inner" id="fillInner"></div>
+    </div>
+    <div class="max-hype" id="maxHype">MAX<br>HYPE</div>
+  </div>
+</div>
+<canvas id="c" width="120" height="600"></canvas>
+
+<script>
+const fill = document.getElementById('fill');
+const fillInner = document.getElementById('fillInner');
+const pctEl = document.getElementById('pct');
+const maxEl = document.getElementById('maxHype');
+const barWrap = document.getElementById('barWrap');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let hype = 0;
+const MAX = 100;
+const DECAY = 2; // points/sec
+let particles = [];
+let gradPhase = 0;
+
+// Tick marks
+const barRect = () => barWrap.getBoundingClientRect();
+function buildTicks() {
+  [25,50,75].forEach(pct => {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.textContent = pct + '%';
+    t.style.bottom = pct + '%';
+    t.style.transform = 'translateY(50%)';
+    barWrap.appendChild(t);
+  });
+}
+buildTicks();
+
+// --- WebSocket ---
+let ws;
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onmessage = e => {
+    try { handleEvent(JSON.parse(e.data)); } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connect, 5000);
+  ws.onerror = () => ws.close();
+}
+connect();
+
+function handleEvent(ev) {
+  let pts = 0;
+  switch (ev.type) {
+    case 'like':    pts = 1; break;
+    case 'member':  pts = 2; break;
+    case 'share':   pts = 3; break;
+    case 'follow':  pts = 10; break;
+    case 'subscribe': pts = 25; break;
+    case 'gift':    pts = ev.diamondCount || 15; break;
+    default: return;
+  }
+  hype = Math.min(MAX, hype + pts);
+}
+
+// --- Update loop ---
+let lastTime = 0;
+function update(ts) {
+  const dt = lastTime ? (ts - lastTime) / 1000 : 0;
+  lastTime = ts;
+  gradPhase += dt * 40;
+
+  // Decay
+  if (hype > 0) {
+    hype = Math.max(0, hype - DECAY * dt);
+  }
+
+  const pct = Math.min(hype / MAX, 1);
+  const pctInt = Math.round(pct * 100);
+
+  // Update fill
+  fill.style.height = (pct * 100) + '%';
+
+  // Color based on thresholds
+  let color1, color2, glowColor;
+  if (pct >= 1) {
+    color1 = '#ffd700'; color2 = '#ffaa00'; glowColor = 'rgba(255,215,0,0.6)';
+  } else if (pct >= 0.75) {
+    color1 = '#ccc'; color2 = '#fff'; glowColor = 'rgba(255,255,255,0.4)';
+  } else if (pct >= 0.5) {
+    color1 = '#888'; color2 = '#bbb'; glowColor = 'rgba(255,255,255,0.3)';
+  } else if (pct >= 0.25) {
+    color1 = '#555'; color2 = '#888'; glowColor = 'rgba(255,255,255,0.2)';
+  } else {
+    color1 = '#333'; color2 = '#555'; glowColor = 'rgba(255,255,255,0.1)';
+  }
+
+  // Animated flowing gradient
+  const yOff = gradPhase % 200;
+  fillInner.style.background = `linear-gradient(to top, ${color1}, ${color2} 40%, ${color1} 70%, ${color2})`;
+  fillInner.style.backgroundSize = '100% 200%';
+  fillInner.style.backgroundPosition = `0 ${yOff}px`;
+
+  fill.style.boxShadow = `0 0 15px ${glowColor}, inset 0 0 10px ${glowColor}`;
+
+  pctEl.textContent = pctInt + '%';
+
+  // Max hype
+  const isMax = pct >= 1;
+  maxEl.style.opacity = isMax ? 1 : 0;
+
+  if (isMax) {
+    barWrap.style.boxShadow = `0 0 15px rgba(255,215,0,0.3), 0 0 25px rgba(255,215,0,0.15)`;
+    // Burst particles
+    if (Math.random() < 0.08) {
+      const br = barWrap.getBoundingClientRect();
+      particles.push({
+        x: 15 + Math.random() * 90,
+        y: 40 + Math.random() * 520,
+        vx: (Math.random() - 0.5) * 4,
+        vy: -1 - Math.random() * 3,
+        life: 1,
+        decay: 0.02 + Math.random() * 0.02,
+        size: 1 + Math.random() * 2.5,
+        color: Math.random() > 0.5 ? [255,215,0] : [255,255,255]
+      });
+    }
+  } else {
+    barWrap.style.boxShadow = `0 0 12px rgba(255,255,255,0.15), inset 0 0 20px rgba(0,0,0,0.5)`;
+  }
+
+  // Draw particles
+  ctx.clearRect(0, 0, 120, 600);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = `rgb(${p.color.join(',')})`;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(update);
+}
+requestAnimationFrame(update);
+</script>
+</body>
+</html>

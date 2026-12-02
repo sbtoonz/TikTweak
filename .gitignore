@@ -1,0 +1,37 @@
+# Dependencies
+tiktok-bridge/node_modules/
+
+# Rust build artifacts
+src-tauri/target/
+
+# Bridge archive (generated at build time)
+src-tauri/bridge-pkg.tar.gz
+
+# Node sidecar binary (copied from system at build time)
+src-tauri/binaries/
+
+# User config (contains username, personal settings)
+config.js
+
+# Sound uploads
+sounds/
+
+# Runtime data
+data/
+
+# Dev build exe
+app.exe
+
+# OS/editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code
+.claude/

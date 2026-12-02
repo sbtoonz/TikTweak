@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=200">
+<title>Subathon Timer</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#0a0514;
+    --font-heading:'Bungee',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:400px;height:200px;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center}
+  .widget{text-align:center}
+  .label{
+    font-family:var(--font-heading);font-size:16px;letter-spacing:4px;
+    color:var(--accent);text-transform:uppercase;
+    text-shadow:2px 2px 0 #000;margin-bottom:4px;
+  }
+  .timer{
+    font-family:var(--font-mono);font-size:64px;font-weight:900;
+    color:#fff;
+    text-shadow:4px 4px 0 var(--neon-dim), 0 0 20px var(--neon);
+    letter-spacing:4px;
+  }
+  .timer.urgent{color:var(--accent);text-shadow:4px 4px 0 #600, 0 0 30px var(--accent)}
+  .added{
+    font-family:var(--font-body);font-size:18px;
+    color:var(--green);opacity:0;
+    animation:pop-added 2s ease-out forwards;
+  }
+  @keyframes pop-added{
+    0%{opacity:0;transform:translateY(10px)}
+    20%{opacity:1;transform:translateY(0)}
+    80%{opacity:1}
+    100%{opacity:0;transform:translateY(-10px)}
+  }
+  .paused .timer{opacity:0.4}
+  .ended .timer{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="label">SUBATHON</div>
+  <div class="timer" id="timer">00:00:00</div>
+  <div id="added"></div>
+</div>
+<script>
+let remaining = 0; // seconds
+let running = false;
+let interval = null;
+
+// Gift time additions (seconds per diamond)
+const TIME_PER_DIAMOND = 2;
+const TIME_PER_FOLLOW = 30;
+const TIME_PER_LIKE = 1;
+const TIME_PER_SUB = 120;
+
+function fmt(s) {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function render() {
+  const el = document.getElementById('timer');
+  el.textContent = fmt(Math.max(0, remaining));
+  el.className = 'timer' + (remaining <= 60 && remaining > 0 ? ' urgent' : '');
+  if (remaining <= 0 && running) {
+    running = false;
+    clearInterval(interval);
+    document.getElementById('widget').className = 'widget ended';
+  }
+}
+
+function addTime(seconds, reason) {
+  if (!running && remaining <= 0) return;
+  remaining += seconds;
+  render();
+  const el = document.getElementById('added');
+  el.textContent = `+${seconds}s (${reason})`;
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = '';
+}
+
+function tick() {
+  if (remaining > 0) remaining--;
+  render();
+}
+
+function start(seconds) {
+  remaining = seconds || remaining;
+  running = true;
+  document.getElementById('widget').className = 'widget';
+  clearInterval(interval);
+  interval = setInterval(tick, 1000);
+  render();
+}
+
+function pause() { running = false; clearInterval(interval); document.getElementById('widget').className = 'widget paused'; }
+function resume() { if (remaining > 0) start(remaining); }
+
+const saved = JSON.parse(localStorage.getItem('subathon') || 'null');
+if (saved) { remaining = saved.remaining || 0; render(); }
+
+function connectWS() {
+  let ws;
+  const port = window.__bridgePort || 8765;
+  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'subathonControl') {
+        if (msg.action === 'start') start(msg.seconds || 3600);
+        if (msg.action === 'pause') pause();
+        if (msg.action === 'resume') resume();
+        if (msg.action === 'add') { remaining += msg.seconds || 60; render(); }
+        if (msg.action === 'set') { remaining = msg.seconds || 0; render(); }
+        return;
+      }
+      if (!running) return;
+      if (msg.type === 'gift') {
+        const diamonds = (msg.diamondCount || 0) * (msg.repeatCount || 1);
+        if (diamonds > 0) addTime(diamonds * TIME_PER_DIAMOND, `${msg.nickname} ${msg.giftName}`);
+      }
+      if (msg.type === 'follow') addTime(TIME_PER_FOLLOW, `${msg.nickname} followed`);
+      if (msg.type === 'subscribe') addTime(TIME_PER_SUB, `${msg.nickname} subscribed`);
+      if (msg.type === 'like' && (msg.count || 0) >= 50) addTime(TIME_PER_LIKE * Math.min(msg.count, 100), `${msg.nickname} likes`);
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+
+setInterval(() => {
+  localStorage.setItem('subathon', JSON.stringify({ remaining }));
+}, 5000);
+</script>
+</body>
+</html>

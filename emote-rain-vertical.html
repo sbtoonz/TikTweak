@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=1920">
+<title>Emote Rain - Vertical</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: transparent;
+    position: relative;
+  }
+
+  .emote {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+    z-index: 1;
+    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+  }
+
+  .emote.heart {
+    text-shadow:
+      0 0 10px rgba(255,255,255,0.6),
+      0 0 20px rgba(255,255,255,0.4),
+      0 0 40px rgba(255,255,255,0.3);
+  }
+
+  /* Fall from top */
+  @keyframes fall {
+    0%   { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8%   { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1940px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Rise from bottom (fire) */
+  @keyframes rise {
+    0%   { opacity: 0; transform: translate(0, 60px) rotate(0deg) scale(var(--scale)); }
+    10%  { opacity: 1; }
+    60%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), -1200px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Burst outward from center */
+  @keyframes burst {
+    0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.3); }
+    30%  { opacity: 1; transform: translate(var(--bx), var(--by)) rotate(var(--rot-end)) scale(var(--scale)); }
+    100% { opacity: 0; transform: translate(var(--bx2), var(--by2)) rotate(var(--rot-end)) scale(0.2); }
+  }
+
+  /* Wiggle variant */
+  @keyframes fall-wiggle {
+    0%   { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8%   { opacity: 1; }
+    25%  { transform: translate(calc(var(--drift) * 0.3 + 20px), 480px) rotate(calc(var(--rot-start) + 40deg)) scale(var(--scale)); }
+    50%  { transform: translate(calc(var(--drift) * 0.6 - 20px), 960px) rotate(calc(var(--rot-start) - 30deg)) scale(var(--scale)); }
+    75%  { transform: translate(calc(var(--drift) * 0.85 + 15px), 1440px) rotate(calc(var(--rot-end) - 20deg)) scale(var(--scale)); }
+    85%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1940px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Spiral variant */
+  @keyframes fall-spiral {
+    0%   { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8%   { opacity: 1; }
+    20%  { transform: translate(40px, 384px) rotate(calc(var(--rot-start) + 90deg)) scale(var(--scale)); }
+    40%  { transform: translate(-40px, 768px) rotate(calc(var(--rot-start) + 180deg)) scale(var(--scale)); }
+    60%  { transform: translate(30px, 1152px) rotate(calc(var(--rot-start) + 270deg)) scale(var(--scale)); }
+    80%  { transform: translate(-30px, 1536px) rotate(calc(var(--rot-end) - 45deg)) scale(var(--scale)); opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1940px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Heart pulse variant */
+  @keyframes fall-pulse {
+    0%   { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8%   { opacity: 1; }
+    20%  { transform: translate(calc(var(--drift) * 0.2), 384px) rotate(calc(var(--rot-start) + 20deg)) scale(calc(var(--scale) * 1.3)); }
+    30%  { transform: translate(calc(var(--drift) * 0.3), 576px) rotate(calc(var(--rot-start) + 30deg)) scale(var(--scale)); }
+    50%  { transform: translate(calc(var(--drift) * 0.5), 960px) rotate(calc(var(--rot-start) + 50deg)) scale(calc(var(--scale) * 1.25)); }
+    60%  { transform: translate(calc(var(--drift) * 0.6), 1152px) rotate(calc(var(--rot-start) + 60deg)) scale(var(--scale)); }
+    80%  { transform: translate(calc(var(--drift) * 0.8), 1536px) rotate(calc(var(--rot-end) - 20deg)) scale(calc(var(--scale) * 1.15)); opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1940px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Gentle sway for roses */
+  @keyframes fall-sway {
+    0%   { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    10%  { opacity: 1; }
+    25%  { transform: translate(30px, 480px) rotate(calc(var(--rot-start) + 15deg)) scale(var(--scale)); }
+    50%  { transform: translate(-25px, 960px) rotate(calc(var(--rot-start) - 10deg)) scale(var(--scale)); }
+    75%  { transform: translate(20px, 1440px) rotate(calc(var(--rot-end) + 8deg)) scale(var(--scale)); }
+    90%  { opacity: 0.8; }
+    100% { opacity: 0; transform: translate(var(--drift), 1940px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Horizontal sweep for share wave */
+  @keyframes sweep {
+    0%   { opacity: 0; transform: translate(-100px, 0) rotate(0deg) scale(var(--scale)); }
+    10%  { opacity: 1; }
+    80%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(1200px, var(--wave-y)) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+</style>
+</head>
+<body>
+<script>
+const W = 1080, H = 1920;
+
+const RAIN = {
+  hearts: { emojis: ['❤️','💜','💖','💗'], count: [40, 60], duration: 4000, mode: 'fall-hearts' },
+  roses:  { emojis: ['🌹','💐','🌸'], count: [20, 30], duration: 5000, mode: 'fall-gentle' },
+  party:  { emojis: ['🎉','🎊','✨','🥳','⭐'], count: [35, 55], duration: 5000, mode: 'burst+fall' },
+  gift:   { emojis: ['🎁','💝','💎','👑'], count: [20, 40], duration: 4000, mode: 'fall' },
+  fire:   { emojis: ['🔥','💥','⚡','🚀'], count: [30, 45], duration: 4000, mode: 'rise' },
+  share:  { emojis: ['🔄','🌊','💫'], count: [15, 25], duration: 3000, mode: 'sweep' }
+};
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function spawnEmote(emoji, mode, duration, originX, originY) {
+  const el = document.createElement('div');
+  el.className = 'emote';
+  el.textContent = emoji;
+
+  const size = rand(24, 56);
+  const scale = size / 36;
+  el.style.fontSize = size + 'px';
+  el.style.setProperty('--scale', scale);
+  el.style.setProperty('--rot-start', rand(-360, 360) + 'deg');
+  el.style.setProperty('--rot-end', rand(-360, 360) + 'deg');
+  el.style.setProperty('--drift', rand(-100, 100) + 'px');
+
+  const animDur = rand(duration * 0.55, duration);
+
+  if (mode === 'fall') {
+    el.style.left = rand(16, W - 16) + 'px';
+    el.style.top = '0px';
+    const anims = ['fall', 'fall-wiggle', 'fall-spiral'];
+    const r = Math.random();
+    const anim = r < 0.45 ? anims[0] : r < 0.75 ? anims[1] : anims[2];
+    el.style.animation = anim + ' ' + animDur + 'ms ease-in forwards';
+    el.style.animationDelay = rand(0, duration * 0.4) + 'ms';
+
+  } else if (mode === 'fall-hearts') {
+    el.classList.add('heart');
+    el.style.left = rand(16, W - 16) + 'px';
+    el.style.top = '0px';
+    // Hearts get a mix of regular fall, wiggle, spiral, and pulse
+    const anims = ['fall', 'fall-wiggle', 'fall-spiral', 'fall-pulse'];
+    const r = Math.random();
+    const anim = r < 0.25 ? anims[0] : r < 0.5 ? anims[1] : r < 0.75 ? anims[2] : anims[3];
+    el.style.animation = anim + ' ' + animDur + 'ms ease-in forwards';
+    el.style.animationDelay = rand(0, duration * 0.4) + 'ms';
+
+  } else if (mode === 'fall-gentle') {
+    el.style.left = rand(16, W - 16) + 'px';
+    el.style.top = '0px';
+    el.style.setProperty('--drift', rand(-40, 40) + 'px');
+    const anim = Math.random() < 0.6 ? 'fall-sway' : 'fall-wiggle';
+    el.style.animation = anim + ' ' + animDur + 'ms ease-in-out forwards';
+    el.style.animationDelay = rand(0, duration * 0.5) + 'ms';
+
+  } else if (mode === 'rise') {
+    el.style.left = rand(16, W - 16) + 'px';
+    el.style.top = H + 'px';
+    el.style.setProperty('--drift', rand(-50, 50) + 'px');
+    el.style.animation = 'rise ' + animDur + 'ms ease-out forwards';
+    el.style.animationDelay = rand(0, duration * 0.4) + 'ms';
+
+  } else if (mode === 'burst') {
+    el.style.left = (originX || W / 2) + 'px';
+    el.style.top = (originY || H * 0.35) + 'px';
+    const angle = rand(0, Math.PI * 2);
+    const dist1 = rand(150, 450);
+    const dist2 = dist1 + rand(100, 350);
+    el.style.setProperty('--bx', Math.cos(angle) * dist1 + 'px');
+    el.style.setProperty('--by', Math.sin(angle) * dist1 + 'px');
+    el.style.setProperty('--bx2', Math.cos(angle) * dist2 + 'px');
+    el.style.setProperty('--by2', Math.sin(angle) * dist2 + 'px');
+    el.style.animation = 'burst ' + animDur + 'ms ease-out forwards';
+    el.style.animationDelay = rand(0, 300) + 'ms';
+
+  } else if (mode === 'sweep') {
+    // Horizontal wave from left to right
+    const row = rand(100, H - 100);
+    el.style.left = '0px';
+    el.style.top = row + 'px';
+    el.style.setProperty('--wave-y', rand(-80, 80) + 'px');
+    el.style.animation = 'sweep ' + animDur + 'ms ease-in-out forwards';
+    el.style.animationDelay = rand(0, duration * 0.6) + 'ms';
+  }
+
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration + 600);
+}
+
+function triggerRain(type, countOverride) {
+  const cfg = RAIN[type];
+  if (!cfg) return;
+  const count = countOverride || randInt(cfg.count[0], cfg.count[1]);
+
+  if (cfg.mode === 'burst+fall') {
+    const burstCount = Math.floor(count * 0.4);
+    const fallCount = count - burstCount;
+    for (let i = 0; i < burstCount; i++) spawnEmote(pick(cfg.emojis), 'burst', cfg.duration);
+    for (let i = 0; i < fallCount; i++) spawnEmote(pick(cfg.emojis), 'fall', cfg.duration);
+  } else {
+    for (let i = 0; i < count; i++) spawnEmote(pick(cfg.emojis), cfg.mode, cfg.duration);
+  }
+}
+
+// URL trigger for testing
+const testTrigger = new URLSearchParams(location.search).get('trigger');
+if (testTrigger) {
+  setTimeout(() => triggerRain(testTrigger), 500);
+}
+
+// WebSocket connection to TikTok bridge
+const likeTimestamps = [];
+const followTimestamps = [];
+
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      const type = msg.type || msg.event;
+      const now = Date.now();
+
+      if (type === 'like') {
+        // Every like triggers a small rain, bursts trigger big rain
+        triggerRain('hearts', randInt(8, 15));
+        likeTimestamps.push(now);
+        while (likeTimestamps.length && likeTimestamps[0] < now - 3000) likeTimestamps.shift();
+        if (likeTimestamps.length >= 3) {
+          triggerRain('hearts');
+          likeTimestamps.length = 0;
+        }
+
+      } else if (type === 'gift') {
+        const diamonds = parseInt(msg.diamondCount || msg.diamonds || 1);
+        // Rose gift detection
+        const giftName = (msg.giftName || msg.gift || '').toLowerCase();
+        if (giftName.includes('rose') || giftName.includes('flower')) {
+          triggerRain('roses');
+        } else {
+          const count = Math.min(diamonds * 2, 80);
+          triggerRain('gift', count);
+        }
+
+      } else if (type === 'subscribe' || type === 'sub') {
+        triggerRain('party');
+
+      } else if (type === 'member') {
+        // Small sparkle rain on joins so this overlay visibly works
+        triggerRain('party', randInt(5, 10));
+
+      } else if (type === 'follow') {
+        triggerRain('fire', randInt(15, 25));
+        followTimestamps.push(now);
+        while (followTimestamps.length && followTimestamps[0] < now - 10000) followTimestamps.shift();
+        if (followTimestamps.length >= 3) {
+          triggerRain('fire');
+          followTimestamps.length = 0;
+        }
+
+      } else if (type === 'share') {
+        triggerRain('share');
+      }
+    } catch(e) {}
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

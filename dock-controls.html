@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Quick Controls</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#1e1e2e;color:#cdd6f4;font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;overflow-y:auto;height:100vh}
+  body::-webkit-scrollbar{width:6px}
+  body::-webkit-scrollbar-thumb{background:#45475a;border-radius:3px}
+  .header{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:#181825;border-bottom:1px solid #313244;position:sticky;top:0;z-index:1}
+  .header h1{font-size:13px;font-weight:600;color:#cba6f7}
+  .dot{width:8px;height:8px;border-radius:50%;background:#f38ba8;flex-shrink:0}
+  .dot.on{background:#a6e3a1}
+  .section{padding:8px 10px;border-bottom:1px solid #313244}
+  .section h2{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#6c7086;margin-bottom:6px}
+  .btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .btn{background:#313244;color:#cdd6f4;border:none;border-radius:4px;padding:8px;font-size:12px;cursor:pointer;text-align:center;transition:background 0.15s}
+  .btn:hover{background:#45475a}
+  .btn:active{background:#585b70}
+  .btn.on{background:#a6e3a1;color:#1e1e2e}
+  .btn.danger{background:#45273a;color:#f38ba8}
+  .btn.danger:hover{background:#5a3048}
+  .btn.accent{background:#3b2960;color:#cba6f7}
+  .btn.accent:hover{background:#4c3578}
+  .btn.full{grid-column:1/-1}
+  .row{display:flex;align-items:center;gap:6px;margin-top:4px}
+  .row label{font-size:11px;color:#6c7086;min-width:40px}
+  .row input[type=range]{flex:1;accent-color:#cba6f7}
+  .row span{font-size:11px;color:#a6adc8;min-width:30px}
+  .stat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px}
+  .stat-label{color:#6c7086}
+  .stat-val{color:#f9e2af;font-weight:600;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>Quick Controls</h1>
+  <div class="dot" id="dot"></div>
+</div>
+
+<div class="section">
+  <h2>Music</h2>
+  <div class="btn-grid">
+    <button class="btn" id="btn-skip">⏭ Skip Song</button>
+    <button class="btn" id="btn-np">🎵 Now Playing</button>
+  </div>
+  <div class="row">
+    <label>Vol</label>
+    <input type="range" id="music-vol" min="0" max="100" value="50">
+    <span id="music-vol-val">50%</span>
+  </div>
+</div>
+
+<div class="section">
+  <h2>TTS</h2>
+  <div class="btn-grid">
+    <button class="btn" id="btn-tts">🔇 TTS Off</button>
+    <button class="btn" id="btn-tts-skip">⏭ Skip TTS</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Alerts</h2>
+  <div class="btn-grid">
+    <button class="btn accent" id="btn-test-gift">🎁 Test Gift</button>
+    <button class="btn accent" id="btn-test-follow">➕ Test Follow</button>
+    <button class="btn accent" id="btn-test-chat">💬 Test Chat</button>
+    <button class="btn accent" id="btn-test-sub">⭐ Test Sub</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Subathon</h2>
+  <div class="btn-grid">
+    <button class="btn" id="btn-sub-start">▶ Start</button>
+    <button class="btn" id="btn-sub-pause">⏸ Pause</button>
+    <button class="btn" id="btn-sub-add">+5 min</button>
+    <button class="btn danger" id="btn-sub-stop">⏹ Stop</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Misc</h2>
+  <div class="btn-grid">
+    <button class="btn" id="btn-wheel">🎡 Spin Wheel</button>
+    <button class="btn danger" id="btn-reset">🔄 Reset Widgets</button>
+  </div>
+</div>
+
+<div class="section" id="stats-section">
+  <h2>Stats</h2>
+  <div class="stat-row"><span class="stat-label">Viewers</span><span class="stat-val" id="st-viewers">—</span></div>
+  <div class="stat-row"><span class="stat-label">Likes</span><span class="stat-val" id="st-likes">—</span></div>
+  <div class="stat-row"><span class="stat-label">Followers</span><span class="stat-val" id="st-followers">—</span></div>
+  <div class="stat-row"><span class="stat-label">Gifts</span><span class="stat-val" id="st-gifts">—</span></div>
+</div>
+
+<script>
+let ws = null;
+let ttsOn = false;
+let giftCount = 0;
+
+function wsSend(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// Music
+document.getElementById('btn-skip').addEventListener('click', () => wsSend({ type: 'musicSkip' }));
+document.getElementById('btn-np').addEventListener('click', () => wsSend({ type: 'spotifyNowPlaying' }));
+document.getElementById('music-vol').addEventListener('input', (e) => {
+  document.getElementById('music-vol-val').textContent = e.target.value + '%';
+  wsSend({ type: 'musicVolume', volume: parseInt(e.target.value) });
+});
+
+// TTS
+document.getElementById('btn-tts').addEventListener('click', () => {
+  ttsOn = !ttsOn;
+  const btn = document.getElementById('btn-tts');
+  btn.textContent = ttsOn ? '🔊 TTS On' : '🔇 TTS Off';
+  btn.classList.toggle('on', ttsOn);
+  wsSend({ type: 'ttsControl', enabled: ttsOn });
+});
+document.getElementById('btn-tts-skip').addEventListener('click', () => wsSend({ type: 'ttsSkip' }));
+
+// Test alerts
+document.getElementById('btn-test-gift').addEventListener('click', () => {
+  wsSend({ type: 'gift', uniqueId: 'test_user', nickname: 'TestViewer', giftName: 'Rose', giftId: 1196, repeatCount: 5, diamondCount: 5, describe: 'Test gift' });
+});
+document.getElementById('btn-test-follow').addEventListener('click', () => {
+  wsSend({ type: 'follow', uniqueId: 'test_follower', nickname: 'NewFollower' });
+});
+document.getElementById('btn-test-chat').addEventListener('click', () => {
+  wsSend({ type: 'chat', uniqueId: 'test_chatter', nickname: 'ChatUser', message: 'Hello from the dock! 🎉' });
+});
+document.getElementById('btn-test-sub').addEventListener('click', () => {
+  wsSend({ type: 'subscribe', uniqueId: 'test_sub', nickname: 'NewSubscriber' });
+});
+
+// Subathon
+document.getElementById('btn-sub-start').addEventListener('click', () => wsSend({ type: 'subathonControl', action: 'start', minutes: 60 }));
+document.getElementById('btn-sub-pause').addEventListener('click', () => wsSend({ type: 'subathonControl', action: 'pause' }));
+document.getElementById('btn-sub-add').addEventListener('click', () => wsSend({ type: 'subathonControl', action: 'add', seconds: 300 }));
+document.getElementById('btn-sub-stop').addEventListener('click', () => wsSend({ type: 'subathonControl', action: 'stop' }));
+
+// Misc
+document.getElementById('btn-wheel').addEventListener('click', () => wsSend({ type: 'wheelSpin' }));
+document.getElementById('btn-reset').addEventListener('click', () => wsSend({ type: 'resetAll' }));
+
+function connectWS() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onopen = () => document.getElementById('dot').classList.add('on');
+  ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 3000); };
+  ws.onerror = () => ws.close();
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ttsStatus') {
+        ttsOn = !!msg.enabled;
+        const btn = document.getElementById('btn-tts');
+        btn.textContent = ttsOn ? '🔊 TTS On' : '🔇 TTS Off';
+        btn.classList.toggle('on', ttsOn);
+      }
+      if (msg.type === 'roomInfo') {
+        if (msg.viewerCount !== undefined) document.getElementById('st-viewers').textContent = msg.viewerCount.toLocaleString();
+        if (msg.likeCount !== undefined) document.getElementById('st-likes').textContent = msg.likeCount.toLocaleString();
+        if (msg.followerCount !== undefined) document.getElementById('st-followers').textContent = msg.followerCount.toLocaleString();
+      }
+      if (msg.type === 'gift') giftCount++; document.getElementById('st-gifts').textContent = giftCount;
+    } catch(_) {}
+  };
+}
+
+connectWS();
+</script>
+</body>
+</html>

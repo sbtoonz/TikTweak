@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>JustNothing.co Stinger</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --neon: #b44dff;
+  --neon-bright: #d580ff;
+  --neon-dim: #7b2fba;
+  --accent: #ff44cc;
+  --gold: #ffd700;
+  --bg: #0a0514;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 1920px; height: 1080px;
+  overflow: hidden; background: transparent;
+  font-family: 'Orbitron', sans-serif;
+}
+.stinger {
+  position: absolute; inset: 0;
+  pointer-events: none;
+}
+
+/* === SHARDS === */
+.shard {
+  position: absolute;
+  background: var(--bg);
+  animation: shardIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+             shardOut 0.55s cubic-bezier(0.55, 0, 1, 0.45) 0.85s forwards;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.shard::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, var(--neon) 0%, transparent 60%);
+  opacity: 0.3;
+}
+/* Edge glow on shards */
+.shard::before {
+  content: '';
+  position: absolute;
+  background: var(--neon-bright);
+  box-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon-dim);
+  opacity: 0;
+  animation: edgeFlash 0.3s ease-out 0.2s forwards, edgeFlash 0.2s ease-out 0.85s forwards;
+}
+
+/* Shard positions - diagonal assembly */
+.shard-1 { top: -120%; left: -50%; width: 70%; height: 60%; transform: rotate(-25deg) skewX(-15deg); animation-delay: 0s, 0.8s; }
+.shard-2 { top: -100%; right: -40%; width: 65%; height: 55%; transform: rotate(20deg) skewX(10deg); animation-delay: 0.05s, 0.82s; }
+.shard-3 { bottom: -110%; left: -30%; width: 60%; height: 50%; transform: rotate(15deg) skewX(-20deg); animation-delay: 0.08s, 0.78s; }
+.shard-4 { bottom: -100%; right: -45%; width: 75%; height: 65%; transform: rotate(-18deg) skewX(12deg); animation-delay: 0.03s, 0.84s; }
+.shard-5 { top: -80%; left: 20%; width: 80%; height: 70%; transform: rotate(-5deg) skewX(-8deg); animation-delay: 0.1s, 0.76s; }
+.shard-6 { bottom: -90%; right: 10%; width: 70%; height: 60%; transform: rotate(8deg) skewX(5deg); animation-delay: 0.07s, 0.81s; }
+.shard-7 { top: 10%; left: -60%; width: 50%; height: 80%; transform: rotate(-30deg); animation-delay: 0.12s, 0.77s; }
+.shard-8 { top: 10%; right: -55%; width: 50%; height: 80%; transform: rotate(28deg); animation-delay: 0.06s, 0.83s; }
+
+.shard-1::before { bottom: 0; right: 0; width: 100%; height: 3px; }
+.shard-2::before { bottom: 0; left: 0; width: 100%; height: 3px; }
+.shard-3::before { top: 0; right: 0; width: 100%; height: 3px; }
+.shard-4::before { top: 0; left: 0; width: 100%; height: 3px; }
+.shard-5::before { bottom: 0; left: 0; width: 3px; height: 100%; }
+.shard-6::before { top: 0; right: 0; width: 3px; height: 100%; }
+.shard-7::before { top: 0; right: 0; width: 100%; height: 3px; }
+.shard-8::before { top: 0; left: 0; width: 100%; height: 3px; }
+
+@keyframes shardIn {
+  0%   { opacity: 0; }
+  30%  { opacity: 1; }
+  100% { opacity: 1; transform: rotate(0deg) skewX(0deg) translate(0, 0); }
+}
+@keyframes shardOut {
+  0%   { opacity: 1; transform: rotate(0deg) skewX(0deg) scale(1); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.8) rotate(var(--rot-out, 15deg)); }
+}
+.shard-1 { --rot-out: -35deg; }
+.shard-2 { --rot-out: 30deg; }
+.shard-3 { --rot-out: 25deg; }
+.shard-4 { --rot-out: -28deg; }
+.shard-5 { --rot-out: -10deg; }
+.shard-6 { --rot-out: 12deg; }
+.shard-7 { --rot-out: -40deg; }
+.shard-8 { --rot-out: 38deg; }
+
+@keyframes edgeFlash {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* === SOLID FILL at transition point === */
+.solid-fill {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  opacity: 0;
+  animation: solidFill 1.5s linear forwards;
+}
+@keyframes solidFill {
+  0%    { opacity: 0; }
+  35%   { opacity: 0; }
+  45%   { opacity: 1; }
+  55%   { opacity: 1; }
+  65%   { opacity: 1; }
+  80%   { opacity: 0; }
+  100%  { opacity: 0; }
+}
+
+/* === GLITCH BARS === */
+.glitch-bars {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.glitch-bar {
+  position: absolute;
+  left: 0; width: 100%;
+  background: var(--neon);
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+.gb-1 { top: 12%; height: 4px; animation: glitchBarIn 0.08s ease 0.15s forwards, glitchBarIn 0.08s ease 0.35s forwards, glitchBarOut 0.1s ease 0.9s forwards; }
+.gb-2 { top: 28%; height: 6px; animation: glitchBarIn 0.06s ease 0.2s forwards, glitchBarIn 0.06s ease 0.4s forwards, glitchBarOut 0.08s ease 0.85s forwards; }
+.gb-3 { top: 45%; height: 3px; animation: glitchBarIn 0.1s ease 0.18s forwards, glitchBarIn 0.1s ease 0.32s forwards, glitchBarOut 0.12s ease 0.92s forwards; }
+.gb-4 { top: 62%; height: 8px; animation: glitchBarIn 0.07s ease 0.22s forwards, glitchBarIn 0.07s ease 0.38s forwards, glitchBarOut 0.09s ease 0.88s forwards; }
+.gb-5 { top: 78%; height: 5px; animation: glitchBarIn 0.09s ease 0.25s forwards, glitchBarIn 0.09s ease 0.42s forwards, glitchBarOut 0.11s ease 0.95s forwards; }
+.gb-6 { top: 88%; height: 3px; animation: glitchBarIn 0.05s ease 0.12s forwards, glitchBarIn 0.05s ease 0.36s forwards, glitchBarOut 0.07s ease 0.87s forwards; }
+.gb-7 { top: 35%; height: 2px; background: var(--accent); animation: glitchBarIn 0.04s ease 0.28s forwards, glitchBarOut 0.06s ease 0.93s forwards; }
+.gb-8 { top: 55%; height: 2px; background: var(--accent); animation: glitchBarIn 0.04s ease 0.3s forwards, glitchBarOut 0.06s ease 0.91s forwards; }
+
+@keyframes glitchBarIn {
+  0%   { opacity: 0; transform: translateX(-110%) scaleX(0.3); }
+  50%  { opacity: 0.9; }
+  100% { opacity: 0; transform: translateX(110%) scaleX(1); }
+}
+@keyframes glitchBarOut {
+  0%   { opacity: 0; transform: translateX(110%); }
+  50%  { opacity: 0.8; }
+  100% { opacity: 0; transform: translateX(-110%); }
+}
+
+/* === LOGO === */
+.logo-wrap {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+}
+.logo {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  font-size: 72px;
+  color: #fff;
+  text-shadow:
+    0 0 20px var(--neon),
+    0 0 40px var(--neon),
+    0 0 80px var(--neon-dim),
+    0 0 120px var(--neon-dim);
+  letter-spacing: 8px;
+  white-space: nowrap;
+  opacity: 0;
+  animation: logoSlam 0.2s cubic-bezier(0, 0, 0.2, 1) 0.5s forwards,
+             logoShake 0.15s ease 0.52s forwards,
+             logoGlitchOut 0.35s ease 0.85s forwards;
+}
+.logo .dot {
+  color: var(--accent);
+  text-shadow:
+    0 0 20px var(--accent),
+    0 0 40px var(--accent);
+}
+.logo .seven {
+  color: var(--gold);
+  text-shadow:
+    0 0 20px var(--gold),
+    0 0 40px var(--gold);
+}
+
+@keyframes logoSlam {
+  0%   { opacity: 0; transform: scale(3) rotate(-2deg); filter: blur(10px); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); filter: blur(0); }
+}
+@keyframes logoShake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-8px) translateY(3px); }
+  40%  { transform: translateX(6px) translateY(-2px); }
+  60%  { transform: translateX(-4px) translateY(1px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+@keyframes logoGlitchOut {
+  0%   { opacity: 1; transform: translateX(0); filter: blur(0); }
+  20%  { opacity: 1; transform: translateX(-15px); filter: blur(0); clip-path: inset(0 0 50% 0); }
+  25%  { opacity: 1; transform: translateX(10px); clip-path: inset(30% 0 0 0); }
+  40%  { opacity: 0.8; transform: translateX(-5px) skewX(5deg); clip-path: inset(0); }
+  60%  { opacity: 0.5; transform: translateX(8px) skewX(-8deg); filter: blur(2px); }
+  80%  { opacity: 0.2; filter: blur(4px); }
+  100% { opacity: 0; filter: blur(8px); transform: scale(1.1); }
+}
+
+/* === SPARKS (canvas behind logo) === */
+.sparks-canvas {
+  position: absolute; inset: 0;
+  z-index: 5;
+}
+
+/* === ELECTRIC ARCS === */
+.arc-container {
+  position: absolute; inset: 0;
+  z-index: 4;
+}
+.arc-container svg {
+  width: 100%; height: 100%;
+}
+.arc-line {
+  fill: none;
+  stroke: var(--neon-bright);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--neon)) drop-shadow(0 0 12px var(--neon-dim));
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  opacity: 0;
+}
+.arc-1 { animation: arcFlash 0.15s ease 0.3s forwards, arcFlash 0.12s ease 0.55s forwards; }
+.arc-2 { animation: arcFlash 0.12s ease 0.35s forwards, arcFlash 0.1s ease 0.6s forwards; }
+.arc-3 { animation: arcFlash 0.18s ease 0.25s forwards, arcFlash 0.15s ease 0.48s forwards; }
+.arc-4 { animation: arcFlash 0.1s ease 0.4s forwards, arcFlash 0.13s ease 0.58s forwards; }
+
+@keyframes arcFlash {
+  0%   { opacity: 0; stroke-dashoffset: 200; }
+  30%  { opacity: 1; stroke-dashoffset: 0; }
+  70%  { opacity: 1; }
+  100% { opacity: 0; stroke-dashoffset: -200; }
+}
+
+/* === VIGNETTE OVERLAY === */
+.vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(10,5,20,0.6) 100%);
+  opacity: 0;
+  animation: vignetteAnim 1.5s linear forwards;
+  z-index: 3;
+  pointer-events: none;
+}
+@keyframes vignetteAnim {
+  0%   { opacity: 0; }
+  40%  { opacity: 1; }
+  60%  { opacity: 1; }
+  80%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* === SCAN LINE flash at transition point === */
+.scan-flash {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(180deg, transparent 49%, var(--neon-bright) 49.5%, var(--neon-bright) 50.5%, transparent 51%);
+  opacity: 0;
+  animation: scanFlash 0.08s ease 0.72s forwards, scanFlash 0.06s ease 0.78s forwards;
+  z-index: 12;
+}
+@keyframes scanFlash {
+  0%   { opacity: 0; transform: translateY(-540px); }
+  50%  { opacity: 0.8; }
+  100% { opacity: 0; transform: translateY(540px); }
+}
+</style>
+</head>
+<body>
+<div class="stinger">
+  <!-- Solid fill for guaranteed opacity at transition point -->
+  <div class="solid-fill"></div>
+
+  <!-- Diagonal shards -->
+  <div class="shard shard-1"></div>
+  <div class="shard shard-2"></div>
+  <div class="shard shard-3"></div>
+  <div class="shard shard-4"></div>
+  <div class="shard shard-5"></div>
+  <div class="shard shard-6"></div>
+  <div class="shard shard-7"></div>
+  <div class="shard shard-8"></div>
+
+  <!-- Glitch bars -->
+  <div class="glitch-bars">
+    <div class="glitch-bar gb-1"></div>
+    <div class="glitch-bar gb-2"></div>
+    <div class="glitch-bar gb-3"></div>
+    <div class="glitch-bar gb-4"></div>
+    <div class="glitch-bar gb-5"></div>
+    <div class="glitch-bar gb-6"></div>
+    <div class="glitch-bar gb-7"></div>
+    <div class="glitch-bar gb-8"></div>
+  </div>
+
+  <!-- Electric arcs -->
+  <div class="arc-container">
+    <svg viewBox="0 0 1920 1080" preserveAspectRatio="none">
+      <path class="arc-line arc-1" d="M0,200 Q400,180 500,300 T960,540 T1400,200 T1920,400"/>
+      <path class="arc-line arc-2" d="M1920,800 Q1500,750 1300,600 T960,540 T500,800 T0,650"/>
+      <path class="arc-line arc-3" d="M200,0 Q250,300 500,400 T960,540 T1600,300 T1700,0"/>
+      <path class="arc-line arc-4" d="M1700,1080 Q1600,700 1300,600 T960,540 T400,700 T200,1080"/>
+    </svg>
+  </div>
+
+  <!-- Vignette -->
+  <div class="vignette"></div>
+
+  <!-- Scan flash -->
+  <div class="scan-flash"></div>
+
+  <!-- Logo -->
+  <div class="logo-wrap">
+    <div class="logo">JustNothing<span class="dot">.</span>co</div>
+  </div>
+
+  <!-- Spark particles -->
+  <canvas class="sparks-canvas" width="1920" height="1080"></canvas>
+</div>
+
+<script>
+// Particle spark system
+const canvas = document.querySelector('.sparks-canvas');
+const ctx = canvas.getContext('2d');
+const cx = 960, cy = 540;
+const sparks = [];
+const colors = ['#b44dff', '#d580ff', '#ff44cc', '#ffd700', '#fff'];
+
+class Spark {
+  constructor(delay) {
+    this.delay = delay;
+    this.born = false;
+    this.x = cx + (Math.random() - 0.5) * 40;
+    this.y = cy + (Math.random() - 0.5) * 20;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 4 + Math.random() * 12;
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.life = 0.4 + Math.random() * 0.5;
+    this.age = 0;
+    this.size = 1 + Math.random() * 3;
+    this.color = colors[Math.floor(Math.random() * colors.length)];
+    this.gravity = 0.15 + Math.random() * 0.1;
+    this.drag = 0.97;
+  }
+  update(dt) {
+    if (!this.born) return;
+    this.age += dt;
+    this.vx *= this.drag;
+    this.vy *= this.drag;
+    this.vy += this.gravity;
+    this.x += this.vx;
+    this.y += this.vy;
+  }
+  draw() {
+    if (!this.born || this.age > this.life) return;
+    const alpha = 1 - (this.age / this.life);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = this.color;
+    ctx.shadowColor = this.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size * (1 - this.age / this.life * 0.5), 0, Math.PI * 2);
+    ctx.fill();
+    // Trail
+    ctx.globalAlpha = alpha * 0.3;
+    ctx.beginPath();
+    ctx.arc(this.x - this.vx * 0.5, this.y - this.vy * 0.5, this.size * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// Create sparks (burst at logo impact ~0.5s, and shatter burst ~0.85s)
+for (let i = 0; i < 80; i++) sparks.push(new Spark(500 + Math.random() * 100));
+for (let i = 0; i < 60; i++) sparks.push(new Spark(850 + Math.random() * 100));
+
+const start = performance.now();
+let last = start;
+
+function animate(now) {
+  const elapsed = now - start;
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  ctx.clearRect(0, 0, 1920, 1080);
+
+  for (const s of sparks) {
+    if (!s.born && elapsed >= s.delay) s.born = true;
+    s.update(dt);
+    s.draw();
+  }
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  if (elapsed < 1600) requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

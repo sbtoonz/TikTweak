@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=800, height=200">
+<title>Chat Highlight</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon: #b44dff;
+    --neon-bright: #d580ff;
+    --neon-dim: #7b2fba;
+    --neon-glow: rgba(180, 77, 255, 0.6);
+    --accent: #ff44cc;
+    --gold: #ffd700;
+    --green: #44ffaa;
+    --bg: #0a0514;
+    --text: #e0d0f0;
+  }
+
+  body {
+    width: 800px;
+    height: 200px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #panel {
+    position: absolute;
+    width: 760px;
+    min-height: 100px;
+    max-height: 180px;
+    background: rgba(10, 5, 20, 0.88);
+    border: 2px solid var(--neon);
+    border-radius: 16px;
+    box-shadow:
+      0 0 20px rgba(180, 77, 255, 0.25),
+      0 0 60px rgba(180, 77, 255, 0.08),
+      inset 0 0 30px rgba(180, 77, 255, 0.04);
+    display: flex;
+    align-items: center;
+    padding: 16px 24px;
+    gap: 20px;
+    opacity: 0;
+    transform: translateY(40px) scale(0.96);
+    transition: none;
+    overflow: hidden;
+  }
+
+  #panel.visible {
+    animation: panelIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  #panel.hiding {
+    animation: panelOut 0.4s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  }
+
+  @keyframes panelIn {
+    0%   { opacity: 0; transform: translateY(40px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes panelOut {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(30px) scale(0.97); }
+  }
+
+  /* Breathing glow on border */
+  #panel.visible {
+    animation: panelIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+               breathe 3s ease-in-out 0.5s infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 20px rgba(180,77,255,0.25), 0 0 60px rgba(180,77,255,0.08), inset 0 0 30px rgba(180,77,255,0.04); border-color: var(--neon); }
+    50%      { box-shadow: 0 0 30px rgba(180,77,255,0.45), 0 0 80px rgba(180,77,255,0.15), inset 0 0 40px rgba(180,77,255,0.08); border-color: var(--neon-bright); }
+  }
+
+  /* Corner bracket accents */
+  #panel::before, #panel::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-color: var(--accent);
+    border-style: solid;
+    border-width: 0;
+    pointer-events: none;
+  }
+  #panel::before {
+    top: 6px; left: 6px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+  }
+  #panel::after {
+    bottom: 6px; right: 6px;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+  }
+
+  /* Scanline sweep */
+  .scanline {
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(180, 77, 255, 0.08) 40%,
+      rgba(213, 128, 255, 0.18) 50%,
+      rgba(180, 77, 255, 0.08) 60%,
+      transparent 100%);
+    pointer-events: none;
+    border-radius: 16px;
+  }
+  .scanline.sweep {
+    animation: scanSweep 0.7s ease-out forwards;
+  }
+  @keyframes scanSweep {
+    0%   { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  /* Quote icon area */
+  .quote-icon {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .quote-icon svg {
+    width: 40px;
+    height: 40px;
+    filter: drop-shadow(0 0 10px var(--neon-glow));
+  }
+
+  /* Particle canvas behind quote */
+  #particles {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100px;
+    height: 200px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  /* Text content */
+  .content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .username {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--neon-bright);
+    text-shadow: 0 0 8px var(--neon-glow);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .message {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 23px;
+    font-weight: 500;
+    color: #fff;
+    line-height: 1.35;
+    word-wrap: break-word;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="particles" width="100" height="200"></canvas>
+
+<div id="panel">
+  <div class="scanline" id="scanline"></div>
+  <div class="quote-icon">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M4.5 5C3.12 5 2 6.12 2 7.5v4C2 12.88 3.12 14 4.5 14H6v3l3-3h.5c1.38 0 2.5-1.12 2.5-2.5v-4C12 6.12 10.88 5 9.5 5h-5Zm9 0C12.12 5 11 6.12 11 7.5v4c0 1.38 1.12 2.5 2.5 2.5H15v3l3-3h.5c1.38 0 2.5-1.12 2.5-2.5v-4C21 6.12 19.88 5 18.5 5h-5Z"
+        fill="#d580ff" opacity="0.9"/>
+    </svg>
+  </div>
+  <div class="content">
+    <div class="username" id="username"></div>
+    <div class="message" id="message"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const panel = document.getElementById('panel');
+  const scanline = document.getElementById('scanline');
+  const usernameEl = document.getElementById('username');
+  const messageEl = document.getElementById('message');
+  const particleCanvas = document.getElementById('particles');
+  const pCtx = particleCanvas.getContext('2d');
+
+  const ROTATE_INTERVAL = 8000;
+  const HIDE_AFTER = 30000;
+
+  let queue = [];
+  let currentIdx = 0;
+  let rotateTimer = null;
+  let hideTimer = null;
+  let isVisible = false;
+  let isAnimating = false;
+
+  // --- Particle burst ---
+  let particles = [];
+  function spawnBurst() {
+    const cx = 70, cy = 100;
+    for (let i = 0; i < 18; i++) {
+      const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.4;
+      const speed = 1.5 + Math.random() * 2.5;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        decay: 0.015 + Math.random() * 0.015,
+        size: 2 + Math.random() * 3,
+        color: ['#b44dff','#d580ff','#ff44cc','#ffffff'][Math.floor(Math.random()*4)]
+      });
+    }
+  }
+
+  function tickParticles() {
+    pCtx.clearRect(0, 0, 100, 200);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.life -= p.decay;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      pCtx.globalAlpha = p.life;
+      pCtx.fillStyle = p.color;
+      pCtx.shadowColor = p.color;
+      pCtx.shadowBlur = 8;
+      pCtx.beginPath();
+      pCtx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      pCtx.fill();
+    }
+    pCtx.globalAlpha = 1;
+    pCtx.shadowBlur = 0;
+    if (particles.length > 0) requestAnimationFrame(tickParticles);
+  }
+
+  // --- Show / hide ---
+  function showMessage(username, message) {
+    if (isAnimating) return;
+    isAnimating = true;
+
+    // If currently visible, hide first then show
+    if (isVisible) {
+      panel.classList.remove('visible');
+      panel.classList.add('hiding');
+      setTimeout(() => {
+        doShow(username, message);
+      }, 400);
+    } else {
+      doShow(username, message);
+    }
+  }
+
+  function doShow(username, message) {
+    panel.classList.remove('hiding');
+    usernameEl.textContent = username;
+    messageEl.textContent = message;
+
+    panel.classList.add('visible');
+    isVisible = true;
+    isAnimating = false;
+
+    // Scanline sweep
+    scanline.classList.remove('sweep');
+    void scanline.offsetWidth;
+    scanline.classList.add('sweep');
+
+    // Particle burst
+    spawnBurst();
+    requestAnimationFrame(tickParticles);
+
+    // Reset hide timer
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hidePanel, HIDE_AFTER);
+  }
+
+  function hidePanel() {
+    if (!isVisible) return;
+    panel.classList.remove('visible');
+    panel.classList.add('hiding');
+    isVisible = false;
+    setTimeout(() => {
+      panel.classList.remove('hiding');
+      panel.style.opacity = '0';
+    }, 400);
+  }
+
+  // --- Queue rotation ---
+  function rotateQueue() {
+    if (queue.length === 0) return;
+    currentIdx = (currentIdx + 1) % queue.length;
+    const msg = queue[currentIdx];
+    showMessage(msg.username, msg.message);
+  }
+
+  function addMessage(username, message) {
+    // Keep last 20 messages
+    if (queue.length >= 20) queue.shift();
+    queue.push({ username, message });
+
+    // Show immediately if nothing showing, or if this is the first
+    if (!isVisible && !isAnimating) {
+      currentIdx = queue.length - 1;
+      showMessage(username, message);
+    }
+
+    // Reset hide timer
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hidePanel, HIDE_AFTER);
+  }
+
+  // Start rotation
+  rotateTimer = setInterval(rotateQueue, ROTATE_INTERVAL);
+
+  // --- WebSocket ---
+  function connectWS() {
+    let ws;
+    try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { setTimeout(connectWS, 5000); return; }
+
+    ws.onopen = () => console.log('[chat-highlight] WS connected');
+    ws.onmessage = (evt) => {
+      try {
+        const data = JSON.parse(evt.data);
+        if (data.type === 'chat') {
+          const name = data.nickname || data.username || 'Viewer';
+          addMessage(name, data.message || '');
+        }
+      } catch(e) {}
+    };
+    ws.onclose = () => setTimeout(connectWS, 3000);
+    ws.onerror = () => ws.close();
+  }
+  connectWS();
+
+  // --- Test mode: ?test=true ---
+  if (new URLSearchParams(location.search).has('test')) {
+    const testMsgs = [
+      { u: 'NeonGhost', m: 'This stream is absolutely fire tonight, love the new overlay!' },
+      { u: 'CyberWolf', m: 'GG that was insane!! How did you pull that off??' },
+      { u: 'PixelQueen', m: 'Can we get a shoutout to the chat? We are hyped!' },
+      { u: 'xVoidRunner', m: 'First time here, this production quality is nuts' },
+      { u: 'GlitchDaemon', m: 'JustNothing hits different at 2am' },
+      { u: 'SynthRider99', m: 'Bro the music choice today is perfect' },
+      { u: 'NullPointer', m: 'Petition to make this a 24/7 stream' },
+    ];
+    let ti = 0;
+    function testTick() {
+      const t = testMsgs[ti % testMsgs.length];
+      addMessage(t.u, t.m);
+      ti++;
+    }
+    testTick();
+    setInterval(testTick, 4000);
+  }
+})();
+</script>
+</body>
+</html>

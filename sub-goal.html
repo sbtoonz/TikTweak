@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=500, height=120">
+<title>Sub/Follow Goal</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon: #b44dff;
+    --neon-bright: #d580ff;
+    --neon-dim: #7b2fba;
+    --neon-glow: rgba(180, 77, 255, 0.6);
+    --accent: #ff44cc;
+    --gold: #ffd700;
+    --green: #44ffaa;
+    --bg-solid: #0a0514;
+    --text: #e0d0f0;
+    --font-heading: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+  }
+
+  body {
+    width: 500px;
+    height: 120px;
+    overflow: hidden;
+    background: transparent;
+    font-family: var(--font-body);
+    color: var(--text);
+  }
+
+  .panel {
+    position: absolute;
+    inset: 4px;
+    background: rgba(10, 5, 20, 0.85);
+    border: 1px solid var(--neon-dim);
+    border-radius: 4px;
+    padding: 10px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 0 12px rgba(180, 77, 255, 0.15), inset 0 0 20px rgba(10, 5, 20, 0.5);
+  }
+
+  /* Corner bracket accents */
+  .panel::before, .panel::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--neon-bright);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .panel::before {
+    top: -1px; left: -1px;
+    border-width: 2px 0 0 2px;
+  }
+  .panel::after {
+    top: -1px; right: -1px;
+    border-width: 2px 2px 0 0;
+  }
+  .corner-bl, .corner-br {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: var(--neon-bright);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .corner-bl {
+    bottom: -1px; left: -1px;
+    border-width: 0 0 2px 2px;
+  }
+  .corner-br {
+    bottom: -1px; right: -1px;
+    border-width: 0 2px 2px 0;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+
+  .label {
+    font-family: var(--font-heading);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--neon-bright);
+    text-shadow: 0 0 8px var(--neon-glow);
+    text-transform: uppercase;
+  }
+
+  .count {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+  .count .current-num {
+    color: var(--neon-bright);
+    text-shadow: 0 0 6px var(--neon-glow);
+  }
+
+  .bar-track {
+    position: relative;
+    height: 28px;
+    background: rgba(10, 5, 20, 0.6);
+    border: 1px solid rgba(123, 47, 186, 0.4);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  .bar-fill {
+    position: absolute;
+    top: 0; left: 0; bottom: 0;
+    width: 0%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--neon-dim), var(--neon), var(--neon-bright), var(--neon));
+    background-size: 200% 100%;
+    animation: shimmer 2s linear infinite;
+    transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 10px var(--neon-glow), inset 0 1px 0 rgba(255,255,255,0.15);
+  }
+
+  /* Energy flow overlay */
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.08) 20px,
+      transparent 40px
+    );
+    background-size: 60px 100%;
+    animation: flow 1.5s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes flow {
+    0% { background-position: 0 0; }
+    100% { background-position: 60px 0; }
+  }
+
+  .bar-fill.intense {
+    box-shadow: 0 0 18px var(--neon-glow), 0 0 30px rgba(180, 77, 255, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+    filter: brightness(1.15);
+  }
+
+  .bar-fill.gold-shift {
+    background: linear-gradient(90deg, var(--neon), var(--gold), #ffe066, var(--gold));
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+    box-shadow: 0 0 18px rgba(255, 215, 0, 0.5), 0 0 30px rgba(255, 215, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+
+  .bar-fill.complete {
+    background: linear-gradient(90deg, var(--gold), #ffe066, #fff4b0, var(--gold));
+    background-size: 200% 100%;
+    animation: shimmer 1s linear infinite;
+    box-shadow: 0 0 24px rgba(255, 215, 0, 0.6), 0 0 40px rgba(255, 215, 0, 0.3);
+  }
+
+  .pct {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 0 4px rgba(0,0,0,0.8), 0 1px 2px rgba(0,0,0,0.5);
+    z-index: 2;
+    letter-spacing: 1px;
+  }
+
+  .goal-reached {
+    display: none;
+    position: absolute;
+    inset: 0;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--gold);
+    text-shadow: 0 0 12px rgba(255, 215, 0, 0.8), 0 0 24px rgba(255, 215, 0, 0.4);
+    letter-spacing: 3px;
+    z-index: 3;
+    animation: pulse-text 0.8s ease-in-out infinite alternate;
+  }
+  .goal-reached.show { display: flex; }
+
+  @keyframes pulse-text {
+    from { opacity: 0.85; transform: scale(1); }
+    to { opacity: 1; transform: scale(1.04); }
+  }
+
+  .panel.flash-border {
+    animation: border-flash 0.4s ease-in-out 5;
+  }
+  @keyframes border-flash {
+    0%, 100% { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 215, 0, 0.2); }
+    50% { border-color: #ffe066; box-shadow: 0 0 24px rgba(255, 215, 0, 0.5); }
+  }
+
+  /* Particles */
+  .particle {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 4;
+  }
+  @keyframes particle-up {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0); }
+  }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <div class="corner-bl"></div>
+  <div class="corner-br"></div>
+  <div class="header">
+    <div class="label" id="label">FOLLOWER GOAL</div>
+    <div class="count"><span class="current-num" id="currentNum">0</span> / <span id="goalNum">100</span></div>
+  </div>
+  <div class="bar-track" id="barTrack">
+    <div class="bar-fill" id="barFill"></div>
+    <div class="pct" id="pct">0%</div>
+    <div class="goal-reached" id="goalText">GOAL REACHED!</div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+let goal = parseInt(params.get('goal')) || 100;
+let current = parseInt(params.get('current')) || 0;
+const mode = (params.get('type') || 'follow').toLowerCase();
+const labelText = params.get('label') || (mode === 'like' ? 'LIKE GOAL' : 'FOLLOWER GOAL');
+
+const elLabel = document.getElementById('label');
+const elCurrentNum = document.getElementById('currentNum');
+const elGoalNum = document.getElementById('goalNum');
+const elBarFill = document.getElementById('barFill');
+const elPct = document.getElementById('pct');
+const elGoalText = document.getElementById('goalText');
+const elPanel = document.getElementById('panel');
+const elBarTrack = document.getElementById('barTrack');
+
+elLabel.textContent = labelText;
+
+function update(animate) {
+  const clamped = Math.min(current, goal);
+  const pct = goal > 0 ? (clamped / goal) * 100 : 0;
+
+  elCurrentNum.textContent = clamped;
+  elGoalNum.textContent = goal;
+  elBarFill.style.width = pct + '%';
+  elPct.textContent = Math.round(pct) + '%';
+
+  // Intensity tiers
+  elBarFill.classList.toggle('intense', pct >= 50 && pct < 75);
+  elBarFill.classList.toggle('gold-shift', pct >= 75 && pct < 100);
+  elBarFill.classList.toggle('complete', pct >= 100);
+
+  // Particles at 75%+
+  if (pct >= 75 && pct < 100 && animate) {
+    spawnEdgeParticles(3);
+  }
+
+  // Goal reached
+  if (pct >= 100) {
+    elGoalText.classList.add('show');
+    if (animate) {
+      elPanel.classList.remove('flash-border');
+      void elPanel.offsetWidth;
+      elPanel.classList.add('flash-border');
+      celebrationBurst();
+    }
+  } else {
+    elGoalText.classList.remove('show');
+    elPanel.classList.remove('flash-border');
+  }
+}
+
+function spawnEdgeParticles(count) {
+  const trackRect = elBarTrack.getBoundingClientRect();
+  const fillWidth = elBarFill.offsetWidth;
+  const x = elBarTrack.offsetLeft + fillWidth;
+  const yCenter = elBarTrack.offsetTop + trackRect.height / 2;
+
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const colors = ['#b44dff', '#ffd700', '#ffe066', '#d580ff'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.left = x + 'px';
+    p.style.top = (yCenter + (Math.random() - 0.5) * 20) + 'px';
+    p.style.setProperty('--dx', (Math.random() * 30 - 10) + 'px');
+    p.style.setProperty('--dy', (Math.random() * -40 - 10) + 'px');
+    p.style.animation = 'particle-up 0.8s ease-out forwards';
+    p.style.boxShadow = '0 0 4px ' + p.style.background;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 850);
+  }
+}
+
+function celebrationBurst() {
+  const trackRect = elBarTrack.getBoundingClientRect();
+  const cx = trackRect.left + trackRect.width / 2;
+  const cy = trackRect.top + trackRect.height / 2;
+  for (let i = 0; i < 24; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const colors = ['#ffd700', '#ffe066', '#fff4b0', '#ff44cc', '#b44dff'];
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = (3 + Math.random() * 4) + 'px';
+    p.style.height = p.style.width;
+    p.style.left = cx + 'px';
+    p.style.top = cy + 'px';
+    const angle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.4;
+    const dist = 40 + Math.random() * 60;
+    p.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+    p.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+    p.style.animation = 'particle-up 1s ease-out forwards';
+    p.style.boxShadow = '0 0 6px ' + p.style.background;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1050);
+  }
+}
+
+// Initial render (no animation)
+update(false);
+
+// Animate in after a beat
+setTimeout(() => update(true), 300);
+
+// Particle drip loop for 75%+ state
+setInterval(() => {
+  const pct = goal > 0 ? (Math.min(current, goal) / goal) * 100 : 0;
+  if (pct >= 75 && pct < 100) spawnEdgeParticles(2);
+}, 600);
+
+// BroadcastChannel for live updates
+try {
+  const bc = new BroadcastChannel('sub-goal');
+  bc.onmessage = (e) => {
+    if (e.data.current != null) current = parseInt(e.data.current);
+    if (e.data.goal != null) goal = parseInt(e.data.goal);
+    if (e.data.label) elLabel.textContent = e.data.label;
+    update(true);
+  };
+} catch(e) {}
+
+// WebSocket for TikTok bridge
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (mode === 'like' && msg.type === 'like') {
+        current += msg.count || 1;
+        update(true);
+      } else if (mode === 'follow' && (msg.type === 'follow' || msg.event === 'follow')) {
+        current++;
+        update(true);
+      }
+    } catch(e) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

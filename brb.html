@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Be Right Back</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --neon: #b44dff; --neon-bright: #d580ff; --neon-dim: #7b2fba;
+    --neon-glow: rgba(180,77,255,0.6); --bg-solid: #0a0514;
+    --border: rgba(180,77,255,0.5); --text: #e0d0f0; --accent: #ff44cc;
+  }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg-solid); font-family: 'Rajdhani', sans-serif; color: var(--text); display: flex; align-items: center; justify-content: center; }
+
+  .scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 999; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); }
+
+  /* GRID */
+  .grid { position: absolute; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(180,77,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(180,77,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px; animation: grid-scroll 25s linear infinite; }
+  @keyframes grid-scroll { 0% { background-position: 0 0; } 100% { background-position: -60px 60px; } }
+
+  .radial { position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 700px 400px at center, rgba(180,77,255,0.06), transparent 70%); }
+
+  /* ORBITING RING */
+  .orbit-ring { position: absolute; z-index: 2; width: 500px; height: 500px; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 1px solid rgba(180,77,255,0.08); border-radius: 50%; animation: orbit-spin 30s linear infinite; }
+  .orbit-ring::before { content: ''; position: absolute; top: -4px; left: 50%; width: 8px; height: 8px; background: var(--neon); border-radius: 50%; box-shadow: 0 0 12px var(--neon-glow); }
+  .orbit-ring2 { width: 650px; height: 650px; animation-duration: 45s; animation-direction: reverse; border-color: rgba(180,77,255,0.05); }
+  @keyframes orbit-spin { 0% { transform: translate(-50%, -50%) rotate(0deg); } 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+
+  /* PULSE CIRCLES */
+  .pulse-ring { position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 1px solid var(--neon); border-radius: 50%; opacity: 0; animation: pulse-out 4s ease-out infinite; }
+  .pulse-ring:nth-child(2) { animation-delay: 1.3s; }
+  .pulse-ring:nth-child(3) { animation-delay: 2.6s; }
+  @keyframes pulse-out { 0% { width: 100px; height: 100px; opacity: 0.4; } 100% { width: 800px; height: 800px; opacity: 0; } }
+
+  /* CENTER */
+  .center { position: relative; z-index: 10; text-align: center; }
+
+  .stream-name {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 48px;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg, #fff, var(--neon-bright));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px var(--neon-glow));
+    margin-bottom: 8px;
+  }
+
+  .tagline {
+    font-family: 'Share Tech Mono', monospace; font-size: 13px;
+    letter-spacing: 6px; color: var(--neon-bright); margin-bottom: 40px;
+  }
+
+  .deco-line { width: 300px; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), transparent); margin: 0 auto 30px; }
+
+  .main-title {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 80px;
+    letter-spacing: 10px; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff, var(--neon-bright) 50%, var(--neon) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 25px var(--neon-glow));
+    animation: title-breathe 4s ease-in-out infinite, glitch 12s linear infinite;
+    margin-bottom: 12px;
+  }
+
+  .sub-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 16px;
+    letter-spacing: 6px; color: var(--neon-dim); margin-bottom: 40px;
+  }
+
+  /* AFK INDICATOR */
+  .afk-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: 'Share Tech Mono', monospace; font-size: 14px;
+    letter-spacing: 3px; color: var(--neon-bright);
+    padding: 8px 24px; border: 1px solid var(--border);
+    background: rgba(180,77,255,0.08); border-radius: 4px;
+    margin-bottom: 40px;
+  }
+  .afk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: afk-blink 2s ease-in-out infinite; box-shadow: 0 0 8px rgba(255,68,204,0.5); }
+  @keyframes afk-blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* SOCIALS */
+  .socials { display: flex; gap: 36px; justify-content: center; }
+  .social-item { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+  .social-icon { width: 24px; height: 24px; background: var(--neon); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; }
+
+  /* CORNER BRACKETS */
+  .bracket { position: absolute; z-index: 5; width: 50px; height: 50px; border-color: var(--neon); border-style: solid; opacity: 0.6; }
+  .bracket.tl { top: 50px; left: 50px; border-width: 2px 0 0 2px; }
+  .bracket.tr { top: 50px; right: 50px; border-width: 2px 2px 0 0; }
+  .bracket.bl { bottom: 50px; left: 50px; border-width: 0 0 2px 2px; }
+  .bracket.br { bottom: 50px; right: 50px; border-width: 0 2px 2px 0; }
+
+  @keyframes title-breathe { 0%,100% { filter: drop-shadow(0 0 25px var(--neon-glow)); opacity: 1; } 50% { filter: drop-shadow(0 0 40px var(--neon-glow)); opacity: 0.92; } }
+  @keyframes glitch { 0%,97%,100% { transform: translate(0); } 98% { transform: translate(-2px,1px); } 99% { transform: translate(2px,-1px); } }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="grid"></div>
+<div class="radial"></div>
+
+<div class="orbit-ring"></div>
+<div class="orbit-ring orbit-ring2"></div>
+
+<div class="pulse-ring"></div>
+<div class="pulse-ring"></div>
+<div class="pulse-ring"></div>
+
+<div class="bracket tl"></div>
+<div class="bracket tr"></div>
+<div class="bracket bl"></div>
+<div class="bracket br"></div>
+
+<div class="center">
+  <div class="stream-name">JustNothing.co</div>
+  <div class="tagline">CODE. LIFT. DRIVE. WIN.</div>
+  <div class="deco-line"></div>
+  <div class="main-title">BE RIGHT BACK</div>
+  <div class="sub-title">// STREAM PAUSED</div>
+  <div class="afk-badge"><div class="afk-dot"></div>AFK</div>
+  <div style="margin-top: 20px;">
+    <div class="socials">
+      <div class="social-item"><div class="social-icon">YT</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">IG</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">X</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">DC</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">TK</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">TW</div>JustNothing.co</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

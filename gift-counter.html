@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=200">
+<title>Gift Counter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --neon-glow:rgba(180,77,255,0.6);--accent:#ff44cc;--gold:#ffd700;
+    --text:#e0d0f0;
+    --font-heading:'Orbitron',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  body{width:400px;height:200px;overflow:hidden;background:transparent;font-family:var(--font-body);color:var(--text)}
+
+  .panel{
+    position:absolute;inset:4px;
+    background:rgba(10,5,20,0.88);
+    border:1px solid var(--neon-dim);border-radius:4px;
+    padding:14px 20px;
+    display:flex;flex-direction:column;align-items:center;
+    box-shadow:0 0 12px rgba(180,77,255,0.15),inset 0 0 20px rgba(10,5,20,0.5);
+  }
+  .panel::before,.panel::after{content:'';position:absolute;width:14px;height:14px;border-color:var(--neon-bright);border-style:solid;pointer-events:none}
+  .panel::before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+  .panel::after{top:-1px;right:-1px;border-width:2px 2px 0 0}
+  .corner-bl,.corner-br{position:absolute;width:14px;height:14px;border-color:var(--neon-bright);border-style:solid;pointer-events:none}
+  .corner-bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+  .corner-br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+
+  .gift-img{
+    width:64px;height:64px;object-fit:contain;
+    filter:drop-shadow(0 0 8px var(--neon-glow));
+    margin-bottom:4px;
+  }
+  .gift-emoji{
+    font-size:48px;line-height:64px;
+    filter:drop-shadow(0 0 8px var(--neon-glow));
+    margin-bottom:4px;
+  }
+
+  .title{
+    font-family:var(--font-heading);font-size:14px;font-weight:900;
+    letter-spacing:2px;text-transform:uppercase;
+    color:#fff;text-shadow:0 0 8px var(--neon-glow);
+    margin-bottom:2px;
+  }
+
+  .count-row{
+    font-family:var(--font-mono);font-size:22px;
+    letter-spacing:1px;
+  }
+  .count-current{color:var(--gold);text-shadow:0 0 8px rgba(255,215,0,0.5)}
+  .count-goal{color:var(--text)}
+  .count-sep{color:rgba(138,122,154,0.6);margin:0 2px}
+
+  /* Progress bar (only shown when goal > 0) */
+  .bar-track{
+    width:100%;height:6px;margin-top:6px;
+    background:rgba(180,77,255,0.12);border-radius:3px;overflow:hidden;
+    display:none;
+  }
+  .bar-track.active{display:block}
+  .bar-fill{
+    height:100%;width:0%;border-radius:3px;
+    background:linear-gradient(90deg,var(--neon-dim),var(--neon),var(--neon-bright));
+    background-size:200% 100%;
+    animation:shimmer 2s linear infinite;
+    transition:width 0.8s cubic-bezier(0.22,1,0.36,1);
+    box-shadow:0 0 8px var(--neon-glow);
+  }
+  .bar-fill.complete{
+    background:linear-gradient(90deg,var(--gold),#ffe066,#fff4b0,var(--gold));
+    background-size:200% 100%;
+    box-shadow:0 0 16px rgba(255,215,0,0.5);
+  }
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+  .panel.flash{animation:counter-flash 0.3s ease-in-out 3}
+  @keyframes counter-flash{
+    0%,100%{border-color:var(--gold);box-shadow:0 0 12px rgba(255,215,0,0.3)}
+    50%{border-color:#ffe066;box-shadow:0 0 24px rgba(255,215,0,0.6)}
+  }
+  @keyframes count-pop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+  .pop{animation:count-pop 0.3s ease-out}
+</style>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="panel" id="panel">
+  <div class="corner-bl"></div>
+  <div class="corner-br"></div>
+  <div id="icon"></div>
+  <div class="title" id="title">MY CHALLENGE</div>
+  <div class="count-row" id="countRow">
+    <span class="count-current" id="cur">0</span>
+  </div>
+  <div class="bar-track" id="barTrack"><div class="bar-fill" id="barFill"></div></div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const giftFilter = (params.get('gift') || '').toLowerCase();
+const goal = parseInt(params.get('goal')) || 0;
+const titleText = params.get('title') || (goal > 0 ? 'MY CHALLENGE' : 'SIMPLE COUNTER');
+
+let count = 0;
+let giftImageUrl = '';
+
+const elIcon = document.getElementById('icon');
+const elTitle = document.getElementById('title');
+const elCur = document.getElementById('cur');
+const elCountRow = document.getElementById('countRow');
+const elBarTrack = document.getElementById('barTrack');
+const elBarFill = document.getElementById('barFill');
+const elPanel = document.getElementById('panel');
+
+elTitle.textContent = titleText;
+
+if (goal > 0) {
+  elBarTrack.classList.add('active');
+  elCountRow.innerHTML = '<span class="count-current" id="cur">0</span><span class="count-sep"> / </span><span class="count-goal">' + goal + '</span>';
+}
+
+function updateIcon() {
+  if (giftImageUrl) {
+    elIcon.innerHTML = '<img class="gift-img" src="' + esc(giftImageUrl) + '" onerror="this.parentElement.innerHTML=\'<div class=gift-emoji>🎁</div>\'">';
+  } else {
+    elIcon.innerHTML = '<div class="gift-emoji">🎁</div>';
+  }
+}
+updateIcon();
+
+function render(animate) {
+  const el = document.getElementById('cur') || elCur;
+  el.textContent = count;
+  if (animate) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+  if (goal > 0) {
+    const pct = Math.min((count / goal) * 100, 100);
+    elBarFill.style.width = pct + '%';
+    elBarFill.classList.toggle('complete', pct >= 100);
+    if (pct >= 100 && animate) {
+      elPanel.classList.remove('flash');
+      void elPanel.offsetWidth;
+      elPanel.classList.add('flash');
+    }
+  }
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'giftList' && giftFilter && !giftImageUrl) {
+        const key = Object.keys(msg.gifts || {}).find(k => k.includes(giftFilter));
+        if (key && msg.gifts[key]?.image) { giftImageUrl = msg.gifts[key].image; updateIcon(); }
+      }
+      if (msg.type !== 'gift') return;
+      const name = (msg.giftName || '').toLowerCase();
+      if (giftFilter && !name.includes(giftFilter)) return;
+      count += msg.repeatCount || 1;
+      if (msg.giftPictureUrl && !giftImageUrl) { giftImageUrl = msg.giftPictureUrl; updateIcon(); }
+      render(true);
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

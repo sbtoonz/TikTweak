@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Clip Notify</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon: #b44dff;
+    --neon-bright: #d580ff;
+    --neon-dim: #7b2fba;
+    --neon-glow: rgba(180, 77, 255, 0.6);
+    --accent: #ff44cc;
+    --gold: #ffd700;
+    --green: #44ffaa;
+    --bg: #0a0514;
+  }
+
+  body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    position: relative;
+  }
+
+  /* Flash overlay */
+  #flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Scanline distortion */
+  #scanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    opacity: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(180, 77, 255, 0.06) 2px,
+      rgba(180, 77, 255, 0.06) 4px
+    );
+  }
+
+  /* Film frame border */
+  #frame {
+    position: absolute;
+    inset: 30px;
+    border: 4px solid transparent;
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 80;
+    opacity: 0;
+  }
+  #frame::before, #frame::after {
+    content: '';
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border-style: solid;
+    border-color: var(--accent);
+    border-width: 0;
+  }
+  #frame::before { top: -4px; left: -4px; border-top-width: 3px; border-left-width: 3px; }
+  #frame::after  { bottom: -4px; right: -4px; border-bottom-width: 3px; border-right-width: 3px; }
+
+  /* Corner brackets at screen edges */
+  .corner {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-color: var(--neon-bright);
+    border-style: solid;
+    border-width: 0;
+    pointer-events: none;
+    z-index: 85;
+    opacity: 0;
+  }
+  .corner.tl { top: 40px; left: 40px; border-top-width: 3px; border-left-width: 3px; }
+  .corner.tr { top: 40px; right: 40px; border-top-width: 3px; border-right-width: 3px; }
+  .corner.bl { bottom: 40px; left: 40px; border-bottom-width: 3px; border-left-width: 3px; }
+  .corner.br { bottom: 40px; right: 40px; border-bottom-width: 3px; border-right-width: 3px; }
+
+  /* Main text area */
+  #clip-container {
+    position: absolute;
+    top: 180px;
+    left: 0;
+    width: 1920px;
+    text-align: center;
+    z-index: 95;
+    pointer-events: none;
+  }
+
+  #clip-text {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 120px;
+    font-weight: 900;
+    letter-spacing: 12px;
+    opacity: 0;
+    transform: translateY(-80px) scale(1.3);
+    display: inline-block;
+    position: relative;
+
+    /* Chrome/metallic gradient */
+    background: linear-gradient(
+      180deg,
+      #fff 0%,
+      #d580ff 20%,
+      #fff 40%,
+      #b44dff 60%,
+      #d580ff 80%,
+      #fff 100%
+    );
+    background-size: 100% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+
+    filter: drop-shadow(0 0 30px var(--neon-glow))
+            drop-shadow(0 0 60px rgba(180, 77, 255, 0.4))
+            drop-shadow(0 4px 0 rgba(0,0,0,0.5));
+  }
+
+  /* Chromatic aberration layers */
+  #clip-text::before, #clip-text::after {
+    content: 'CLIPPED!';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 120px;
+    font-weight: 900;
+    letter-spacing: 12px;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    -webkit-background-clip: text;
+    opacity: 0;
+  }
+  #clip-text::before {
+    background: linear-gradient(180deg, #ff44cc, #ff44cc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    transform: translate(-4px, -2px);
+    mix-blend-mode: screen;
+  }
+  #clip-text::after {
+    background: linear-gradient(180deg, #44ffaa, #44ffaa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    transform: translate(4px, 2px);
+    mix-blend-mode: screen;
+  }
+
+  #clip-icon {
+    font-size: 70px;
+    vertical-align: middle;
+    margin-right: 10px;
+    opacity: 0;
+    display: inline-block;
+    filter: drop-shadow(0 0 15px var(--neon-glow));
+  }
+
+  #clip-user {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--neon-bright);
+    text-shadow: 0 0 20px var(--neon-glow);
+    opacity: 0;
+    margin-top: 10px;
+    letter-spacing: 3px;
+  }
+
+  /* Particle canvas */
+  #particles {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+    z-index: 92;
+  }
+</style>
+</head>
+<body>
+
+<div id="flash"></div>
+<div id="scanlines"></div>
+<div id="frame"></div>
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<canvas id="particles" width="1920" height="1080"></canvas>
+
+<div id="clip-container">
+  <div>
+    <span id="clip-icon">🎬</span>
+    <span id="clip-text">CLIPPED!</span>
+  </div>
+  <div id="clip-user"></div>
+</div>
+
+<script>
+(function() {
+  const flash     = document.getElementById('flash');
+  const scanlines = document.getElementById('scanlines');
+  const frame     = document.getElementById('frame');
+  const corners   = document.querySelectorAll('.corner');
+  const clipText  = document.getElementById('clip-text');
+  const clipIcon  = document.getElementById('clip-icon');
+  const clipUser  = document.getElementById('clip-user');
+  const canvas    = document.getElementById('particles');
+  const ctx       = canvas.getContext('2d');
+
+  let particles = [];
+  let animRunning = false;
+  let playing = false;
+
+  // --- Particles ---
+  function spawnBurst(cx, cy, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 3 + Math.random() * 8;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.012,
+        size: 2 + Math.random() * 5,
+        color: ['#b44dff','#d580ff','#ff44cc','#ffffff','#44ffaa'][Math.floor(Math.random()*5)]
+      });
+    }
+    if (!animRunning) { animRunning = true; tickParticles(); }
+  }
+
+  function tickParticles() {
+    ctx.clearRect(0, 0, 1920, 1080);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.15; // gravity
+      p.vx *= 0.98;
+      p.life -= p.decay;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+    if (particles.length > 0) requestAnimationFrame(tickParticles);
+    else animRunning = false;
+  }
+
+  // --- Animate helper ---
+  function anim(el, keyframes, opts) {
+    return el.animate(keyframes, { fill: 'forwards', ...opts });
+  }
+
+  // --- Screen shake ---
+  function shake(el, intensity, duration) {
+    const start = performance.now();
+    function step(now) {
+      const t = (now - start) / duration;
+      if (t >= 1) { el.style.transform = ''; return; }
+      const decay = 1 - t;
+      const x = (Math.random() - 0.5) * intensity * decay * 2;
+      const y = (Math.random() - 0.5) * intensity * decay * 2;
+      el.style.transform = `translate(${x}px, ${y}px)`;
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // --- Fire clip animation ---
+  function fireClip(username) {
+    if (playing) return;
+    playing = true;
+
+    // Reset everything
+    flash.style.opacity = '0';
+    scanlines.style.opacity = '0';
+    frame.style.opacity = '0';
+    corners.forEach(c => c.style.opacity = '0');
+    clipText.style.opacity = '0';
+    clipText.style.transform = 'translateY(-80px) scale(1.3)';
+    clipIcon.style.opacity = '0';
+    clipUser.style.opacity = '0';
+    clipUser.textContent = `clipped by ${username}`;
+
+    // 0 - 0.3s: Flash
+    anim(flash, [
+      { opacity: 0, offset: 0 },
+      { opacity: 0.35, offset: 0.4 },
+      { opacity: 0, offset: 1 }
+    ], { duration: 300 });
+
+    // 0.1 - 0.5s: CLIPPED! slams in
+    setTimeout(() => {
+      // Chromatic aberration: show pseudo layers via class
+      clipText.style.opacity = '1';
+      anim(clipText, [
+        { transform: 'translateY(-80px) scale(1.3)', opacity: 0.5, offset: 0 },
+        { transform: 'translateY(8px) scale(1.02)', opacity: 1, offset: 0.6 },
+        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 1 }
+      ], { duration: 350, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+
+      anim(clipIcon, [
+        { opacity: 0, transform: 'scale(0.3) rotate(-30deg)', offset: 0 },
+        { opacity: 1, transform: 'scale(1.1) rotate(5deg)', offset: 0.7 },
+        { opacity: 1, transform: 'scale(1) rotate(0)', offset: 1 }
+      ], { duration: 350 });
+
+      // Background gradient shimmer on text
+      anim(clipText, [
+        { backgroundPosition: '0% 0%' },
+        { backgroundPosition: '0% 100%' }
+      ], { duration: 800, easing: 'ease-in-out' });
+
+      // Impact shake
+      shake(document.body, 12, 400);
+
+      // Scanline flash
+      anim(scanlines, [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 0.15 },
+        { opacity: 0.6, offset: 0.5 },
+        { opacity: 0, offset: 1 }
+      ], { duration: 600 });
+    }, 100);
+
+    // 0.3 - 0.8s: Particles + frame + corners
+    setTimeout(() => {
+      spawnBurst(960, 240, 60);
+
+      anim(frame, [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, borderColor: 'var(--accent)', offset: 0.3 },
+        { opacity: 0, offset: 1 }
+      ], { duration: 600 });
+
+      corners.forEach(c => {
+        anim(c, [
+          { opacity: 0, offset: 0 },
+          { opacity: 1, offset: 0.3 },
+          { opacity: 0.8, offset: 0.7 },
+          { opacity: 0, offset: 1 }
+        ], { duration: 800 });
+      });
+    }, 300);
+
+    // 0.5 - 1.5s: username fades in
+    setTimeout(() => {
+      anim(clipUser, [
+        { opacity: 0, transform: 'translateY(15px)', offset: 0 },
+        { opacity: 1, transform: 'translateY(0)', offset: 1 }
+      ], { duration: 500, easing: 'ease-out' });
+    }, 500);
+
+    // 1.5 - 2.5s: Everything fades out with glitch
+    setTimeout(() => {
+      // Glitch effect: rapid offset flickers
+      let glitchCount = 0;
+      const glitchInterval = setInterval(() => {
+        const x = (Math.random() - 0.5) * 20;
+        const skew = (Math.random() - 0.5) * 5;
+        clipText.style.transform = `translate(${x}px, 0) skewX(${skew}deg)`;
+        clipText.style.opacity = Math.random() > 0.3 ? '1' : '0.3';
+        glitchCount++;
+        if (glitchCount > 12) {
+          clearInterval(glitchInterval);
+          clipText.style.transform = '';
+        }
+      }, 50);
+
+      // Fade all
+      anim(clipText, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, delay: 300 });
+      anim(clipIcon, [{ opacity: 1 }, { opacity: 0 }], { duration: 400, delay: 200 });
+      anim(clipUser, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 100 });
+
+      // Final scanline flash
+      anim(scanlines, [
+        { opacity: 0, offset: 0 },
+        { opacity: 0.5, offset: 0.3 },
+        { opacity: 0, offset: 1 }
+      ], { duration: 400 });
+    }, 1500);
+
+    // Done
+    setTimeout(() => {
+      playing = false;
+      // Hard reset
+      [flash, scanlines, frame, clipText, clipIcon, clipUser].forEach(el => {
+        el.style.opacity = '0';
+        el.getAnimations().forEach(a => a.cancel());
+      });
+      corners.forEach(c => { c.style.opacity = '0'; c.getAnimations().forEach(a => a.cancel()); });
+      clipText.style.transform = '';
+    }, 2600);
+  }
+
+  // --- WebSocket ---
+  function connectWS() {
+    let ws;
+    try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { setTimeout(connectWS, 5000); return; }
+
+    ws.onopen = () => console.log('[clip-notify] WS connected');
+    ws.onmessage = (evt) => {
+      try {
+        const data = JSON.parse(evt.data);
+        if (data.type === 'clip') {
+          fireClip(data.nickname || data.username || 'Someone');
+        }
+      } catch(e) {}
+    };
+    ws.onclose = () => setTimeout(connectWS, 3000);
+    ws.onerror = () => ws.close();
+  }
+  connectWS();
+
+  // --- Test mode ---
+  const params = new URLSearchParams(location.search);
+  if (params.has('test') || params.get('test') === 'true') {
+    const names = ['NeonGhost','CyberWolf','PixelQueen','xVoidRunner','GlitchDaemon'];
+    let ni = 0;
+    setTimeout(() => fireClip(names[0]), 1000);
+    setInterval(() => {
+      ni = (ni + 1) % names.length;
+      fireClip(names[ni]);
+    }, 10000);
+  }
+})();
+</script>
+</body>
+</html>

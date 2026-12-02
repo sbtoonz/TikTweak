@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=480, height=480">
+<title>Cam Border</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon: #666;
+    --neon-bright: #aaa;
+    --neon-dim: #444;
+    --neon-glow: rgba(255,255,255,0.2);
+    --accent: #888;
+    --gold: #ffd700;
+    --green: #44ffaa;
+    --bg-solid: #1a1a1a;
+    --text: #e0e0e0;
+  }
+
+  body {
+    width: 480px;
+    height: 480px;
+    overflow: hidden;
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    position: relative;
+  }
+
+  canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 480px; height: 480px;
+    pointer-events: none;
+  }
+
+  /* LIVE badge */
+  .live-badge {
+    position: absolute;
+    top: 14px; left: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 6px rgba(255,0,0,0.8);
+    z-index: 10;
+    background: rgba(26,26,26,0.7);
+    padding: 3px 10px 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,0,0,0.4);
+  }
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #ff2244;
+    box-shadow: 0 0 6px #ff2244, 0 0 12px #ff2244;
+    animation: blink 1s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* Viewer count */
+  .viewer-count {
+    position: absolute;
+    bottom: 14px; right: 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--neon-bright);
+    z-index: 10;
+    background: rgba(26,26,26,0.7);
+    padding: 3px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.3);
+    text-shadow: 0 0 4px var(--neon-glow);
+  }
+  .viewer-count::before {
+    content: '👁 ';
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<canvas id="c" width="480" height="480"></canvas>
+<div class="live-badge"><span class="live-dot"></span>LIVE</div>
+<div class="viewer-count" id="vc">0</div>
+
+<script>
+const W = 480, H = 480, M = 30; // margin for bracket inset
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const vcEl = document.getElementById('vc');
+
+let borderColor = [150, 150, 150];
+let borderAlpha = 0.9;
+let glowIntensity = 1.0;
+let flashTimer = 0;
+let flashColor = null;
+let particles = [];
+let arcs = [];
+let pulsePhase = 0;
+
+// --- WebSocket ---
+let ws;
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onmessage = e => {
+    try { handleEvent(JSON.parse(e.data)); } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connect, 5000);
+  ws.onerror = () => ws.close();
+}
+connect();
+
+function handleEvent(ev) {
+  switch (ev.type) {
+    case 'viewerCount':
+      vcEl.textContent = ev.count;
+      break;
+    case 'follow':
+    case 'subscribe':
+      flashBorder([200, 200, 200], 2000);
+      spawnArcs(ev.type === 'subscribe' ? 6 : 4);
+      break;
+    case 'gift':
+      flashBorder([255, 215, 0], 2500);
+      spawnSparkles(30);
+      break;
+    case 'like':
+      flashBorder([200, 200, 200], 500);
+      break;
+    case 'member':
+      flashBorder([150, 150, 150], 300);
+      break;
+  }
+}
+
+function flashBorder(rgb, dur) {
+  flashColor = rgb;
+  flashTimer = dur;
+}
+
+function spawnSparkles(n) {
+  for (let i = 0; i < n; i++) {
+    const side = Math.random() * 4;
+    let x, y;
+    if (side < 1)      { x = M + Math.random() * (W - 2*M); y = M; }
+    else if (side < 2) { x = W - M; y = M + Math.random() * (H - 2*M); }
+    else if (side < 3) { x = M + Math.random() * (W - 2*M); y = H - M; }
+    else               { x = M; y = M + Math.random() * (H - 2*M); }
+    particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 3,
+      vy: (Math.random() - 0.5) * 3,
+      life: 1,
+      decay: 0.01 + Math.random() * 0.02,
+      size: 1.5 + Math.random() * 3,
+      color: Math.random() > 0.3 ? [255,215,0] : [255,255,255]
+    });
+  }
+}
+
+function spawnArcs(n) {
+  for (let i = 0; i < n; i++) {
+    const side = Math.floor(Math.random() * 4);
+    let sx, sy;
+    const t = Math.random();
+    if (side === 0)      { sx = M + t * (W - 2*M); sy = M; }
+    else if (side === 1) { sx = W - M; sy = M + t * (H - 2*M); }
+    else if (side === 2) { sx = M + t * (W - 2*M); sy = H - M; }
+    else                 { sx = M; sy = M + t * (H - 2*M); }
+    arcs.push({ x: sx, y: sy, life: 1, decay: 0.02 + Math.random() * 0.01 });
+  }
+}
+
+// --- Render ---
+let last = 0;
+function frame(ts) {
+  const dt = last ? (ts - last) : 16;
+  last = ts;
+  pulsePhase += dt * 0.002;
+  ctx.clearRect(0, 0, W, H);
+
+  // Determine current border color
+  let r = borderColor[0], g = borderColor[1], b = borderColor[2];
+  let extra = 0;
+  if (flashTimer > 0) {
+    flashTimer -= dt;
+    const f = Math.min(flashTimer / 500, 1);
+    r = r + (flashColor[0] - r) * f;
+    g = g + (flashColor[1] - g) * f;
+    b = b + (flashColor[2] - b) * f;
+    extra = f * 20;
+  }
+
+  const pulse = 0.7 + 0.3 * Math.sin(pulsePhase);
+  const glow = (8 + extra) * pulse;
+
+  // Draw HUD bracket border
+  ctx.save();
+  ctx.strokeStyle = `rgba(${r|0},${g|0},${b|0},${borderAlpha * pulse})`;
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = `rgba(${r|0},${g|0},${b|0},0.8)`;
+  ctx.shadowBlur = glow;
+
+  const BL = 60; // bracket arm length
+  const off = M;
+
+  // Corner brackets (targeting reticle style)
+  // Top-left
+  drawBracket(ctx, off, off, BL, 0, 1);
+  // Top-right
+  drawBracket(ctx, W-off, off, BL, 1, 1);
+  // Bottom-right
+  drawBracket(ctx, W-off, H-off, BL, 1, 0);
+  // Bottom-left
+  drawBracket(ctx, off, H-off, BL, 0, 0);
+
+  // Edge lines connecting brackets
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([8, 12]);
+  // Top
+  ctx.beginPath(); ctx.moveTo(off + BL, off); ctx.lineTo(W - off - BL, off); ctx.stroke();
+  // Bottom
+  ctx.beginPath(); ctx.moveTo(off + BL, H-off); ctx.lineTo(W - off - BL, H-off); ctx.stroke();
+  // Left
+  ctx.beginPath(); ctx.moveTo(off, off + BL); ctx.lineTo(off, H - off - BL); ctx.stroke();
+  // Right
+  ctx.beginPath(); ctx.moveTo(W-off, off + BL); ctx.lineTo(W-off, H - off - BL); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Small crosshair ticks at midpoints
+  ctx.lineWidth = 1.5;
+  const mid = W / 2;
+  // Top mid
+  ctx.beginPath(); ctx.moveTo(mid - 8, off); ctx.lineTo(mid + 8, off); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mid, off - 5); ctx.lineTo(mid, off + 5); ctx.stroke();
+  // Bottom mid
+  ctx.beginPath(); ctx.moveTo(mid - 8, H-off); ctx.lineTo(mid + 8, H-off); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mid, H-off - 5); ctx.lineTo(mid, H-off + 5); ctx.stroke();
+  // Left mid
+  const midy = H / 2;
+  ctx.beginPath(); ctx.moveTo(off, midy - 8); ctx.lineTo(off, midy + 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(off - 5, midy); ctx.lineTo(off + 5, midy); ctx.stroke();
+  // Right mid
+  ctx.beginPath(); ctx.moveTo(W-off, midy - 8); ctx.lineTo(W-off, midy + 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W-off - 5, midy); ctx.lineTo(W-off + 5, midy); ctx.stroke();
+
+  ctx.restore();
+
+  // Second glow pass (outer bloom)
+  ctx.save();
+  ctx.strokeStyle = `rgba(${r|0},${g|0},${b|0},${0.15 * pulse})`;
+  ctx.lineWidth = 6;
+  ctx.shadowColor = `rgba(${r|0},${g|0},${b|0},0.5)`;
+  ctx.shadowBlur = glow * 3;
+  drawBracket(ctx, off, off, BL, 0, 1);
+  drawBracket(ctx, W-off, off, BL, 1, 1);
+  drawBracket(ctx, W-off, H-off, BL, 1, 0);
+  drawBracket(ctx, off, H-off, BL, 0, 0);
+  ctx.restore();
+
+  // Electric arcs
+  for (let i = arcs.length - 1; i >= 0; i--) {
+    const a = arcs[i];
+    a.life -= a.decay;
+    if (a.life <= 0) { arcs.splice(i, 1); continue; }
+    ctx.save();
+    ctx.strokeStyle = `rgba(200,200,200,${a.life * 0.8})`;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = `rgba(255,255,255,${a.life})`;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    let cx = a.x, cy = a.y;
+    for (let s = 0; s < 6; s++) {
+      cx += (Math.random() - 0.5) * 25;
+      cy += (Math.random() - 0.5) * 25;
+      ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Sparkle particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = `rgb(${p.color.join(',')})`;
+    ctx.shadowColor = `rgb(${p.color.join(',')})`;
+    ctx.shadowBlur = 8;
+    // Star shape
+    const s = p.size * p.life;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, s, 0, Math.PI * 2);
+    ctx.fill();
+    // Cross sparkle
+    ctx.strokeStyle = `rgba(${p.color.join(',')},${p.life * 0.5})`;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(p.x - s*2, p.y); ctx.lineTo(p.x + s*2, p.y);
+    ctx.moveTo(p.x, p.y - s*2); ctx.lineTo(p.x, p.y + s*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function drawBracket(ctx, x, y, len, flipX, flipY) {
+  const dx = flipX ? -1 : 1;
+  const dy = flipY ? 1 : -1;
+  ctx.beginPath();
+  ctx.moveTo(x + dx * len, y);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x, y + dy * len);
+  ctx.stroke();
+  // Small diagonal accent at corner
+  ctx.beginPath();
+  ctx.moveTo(x + dx * 8, y + dy * 8);
+  ctx.lineTo(x + dx * 14, y + dy * 14);
+  ctx.stroke();
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

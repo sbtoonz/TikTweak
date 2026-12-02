@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Emote Rain</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: transparent;
+    position: relative;
+  }
+
+  .emote {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity;
+    z-index: 1;
+  }
+
+  /* Fall from top */
+  @keyframes fall {
+    0% { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1100px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Rise from bottom (fire) */
+  @keyframes rise {
+    0% { opacity: 0; transform: translate(0, 60px) rotate(0deg) scale(var(--scale)); }
+    10% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), -600px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Burst outward from center */
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.3); }
+    30% { opacity: 1; transform: translate(var(--bx), var(--by)) rotate(var(--rot-end)) scale(var(--scale)); }
+    100% { opacity: 0; transform: translate(var(--bx2), var(--by2)) rotate(var(--rot-end)) scale(0.2); }
+  }
+
+  /* Wiggle variant */
+  @keyframes fall-wiggle {
+    0% { opacity: 0; transform: translate(0, -60px) rotate(var(--rot-start)) scale(var(--scale)); }
+    8% { opacity: 1; }
+    25% { transform: translate(calc(var(--drift) * 0.3 + 15px), 270px) rotate(calc(var(--rot-start) + 40deg)) scale(var(--scale)); }
+    50% { transform: translate(calc(var(--drift) * 0.6 - 15px), 540px) rotate(calc(var(--rot-start) - 30deg)) scale(var(--scale)); }
+    75% { transform: translate(calc(var(--drift) * 0.85 + 10px), 810px) rotate(calc(var(--rot-end) - 20deg)) scale(var(--scale)); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1100px) rotate(var(--rot-end)) scale(var(--scale)); }
+  }
+
+  /* Bounce variant */
+  @keyframes fall-bounce {
+    0% { opacity: 0; transform: translate(0, -60px) scale(var(--scale)); }
+    8% { opacity: 1; }
+    40% { transform: translate(calc(var(--drift) * 0.4), 500px) scale(var(--scale)); }
+    50% { transform: translate(calc(var(--drift) * 0.5), 420px) scale(calc(var(--scale) * 1.2)); }
+    60% { transform: translate(calc(var(--drift) * 0.6), 550px) scale(var(--scale)); }
+    70% { transform: translate(calc(var(--drift) * 0.7), 500px) scale(calc(var(--scale) * 1.1)); }
+    85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(var(--drift), 1100px) scale(var(--scale)); }
+  }
+</style>
+</head>
+<body>
+<script>
+const RAIN = {
+  hearts:  { emojis: ['❤️','💜','💖'], count: [30, 50], duration: 4000, mode: 'fall' },
+  party:   { emojis: ['🎉','🎊','✨','🥳'], count: [35, 55], duration: 5000, mode: 'burst+fall' },
+  gift:    { emojis: ['🎁','💝','⭐','💎'], count: [20, 40], duration: 4000, mode: 'fall' },
+  fire:    { emojis: ['🔥','💥','⚡'], count: [30, 45], duration: 4000, mode: 'rise' }
+};
+
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function spawnEmote(emoji, mode, duration, originX, originY) {
+  const el = document.createElement('div');
+  el.className = 'emote';
+  el.textContent = emoji;
+
+  const size = rand(20, 50);
+  const scale = size / 35;
+  el.style.fontSize = size + 'px';
+  el.style.setProperty('--scale', scale);
+  el.style.setProperty('--rot-start', rand(-180, 180) + 'deg');
+  el.style.setProperty('--rot-end', rand(-180, 180) + 'deg');
+  el.style.setProperty('--drift', rand(-80, 80) + 'px');
+
+  const animDur = rand(duration * 0.6, duration);
+
+  if (mode === 'fall') {
+    el.style.left = rand(20, 1880) + 'px';
+    el.style.top = '0px';
+    const anims = ['fall', 'fall-wiggle', 'fall-bounce'];
+    const weights = [0.5, 0.3, 0.2];
+    const r = Math.random();
+    const anim = r < weights[0] ? anims[0] : r < weights[0]+weights[1] ? anims[1] : anims[2];
+    el.style.animation = anim + ' ' + animDur + 'ms ease-in forwards';
+    el.style.animationDelay = rand(0, duration * 0.4) + 'ms';
+
+  } else if (mode === 'rise') {
+    el.style.left = rand(20, 1880) + 'px';
+    el.style.top = '1080px';
+    el.style.setProperty('--drift', rand(-40, 40) + 'px');
+    el.style.animation = 'rise ' + animDur + 'ms ease-out forwards';
+    el.style.animationDelay = rand(0, duration * 0.4) + 'ms';
+
+  } else if (mode === 'burst') {
+    el.style.left = (originX || 960) + 'px';
+    el.style.top = (originY || 540) + 'px';
+    const angle = rand(0, Math.PI * 2);
+    const dist1 = rand(150, 400);
+    const dist2 = dist1 + rand(100, 300);
+    el.style.setProperty('--bx', Math.cos(angle) * dist1 + 'px');
+    el.style.setProperty('--by', Math.sin(angle) * dist1 + 'px');
+    el.style.setProperty('--bx2', Math.cos(angle) * dist2 + 'px');
+    el.style.setProperty('--by2', Math.sin(angle) * dist2 + 'px');
+    el.style.animation = 'burst ' + animDur + 'ms ease-out forwards';
+    el.style.animationDelay = rand(0, 300) + 'ms';
+  }
+
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), duration + 500);
+}
+
+function triggerRain(type, countOverride) {
+  const cfg = RAIN[type];
+  if (!cfg) return;
+  const count = countOverride || randInt(cfg.count[0], cfg.count[1]);
+
+  if (cfg.mode === 'burst+fall') {
+    // Half burst from center, half rain from top
+    const burstCount = Math.floor(count * 0.45);
+    const fallCount = count - burstCount;
+    for (let i = 0; i < burstCount; i++) spawnEmote(pick(cfg.emojis), 'burst', cfg.duration);
+    for (let i = 0; i < fallCount; i++) spawnEmote(pick(cfg.emojis), 'fall', cfg.duration);
+  } else {
+    for (let i = 0; i < count; i++) spawnEmote(pick(cfg.emojis), cfg.mode, cfg.duration);
+  }
+}
+
+// URL trigger for testing
+const testTrigger = new URLSearchParams(location.search).get('trigger');
+if (testTrigger) {
+  setTimeout(() => triggerRain(testTrigger), 500);
+}
+
+// WebSocket connection to TikTok bridge
+const likeTimestamps = [];
+const followTimestamps = [];
+
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      const type = msg.type || msg.event;
+      const now = Date.now();
+
+      if (type === 'like') {
+        // Track like timestamps, trigger on 5+ in 3s
+        likeTimestamps.push(now);
+        // Prune old
+        while (likeTimestamps.length && likeTimestamps[0] < now - 3000) likeTimestamps.shift();
+        if (likeTimestamps.length >= 5) {
+          triggerRain('hearts');
+          likeTimestamps.length = 0; // Reset so it doesn't retrigger every like
+        }
+
+      } else if (type === 'gift') {
+        const diamonds = parseInt(msg.diamondCount || msg.diamonds || 1);
+        const count = Math.min(diamonds * 2, 80);
+        triggerRain('gift', count);
+
+      } else if (type === 'subscribe' || type === 'sub') {
+        triggerRain('party');
+
+      } else if (type === 'follow') {
+        // Track follow timestamps, trigger on 3+ in 10s
+        followTimestamps.push(now);
+        while (followTimestamps.length && followTimestamps[0] < now - 10000) followTimestamps.shift();
+        if (followTimestamps.length >= 3) {
+          triggerRain('fire');
+          followTimestamps.length = 0;
+        }
+      }
+    } catch(e) {}
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

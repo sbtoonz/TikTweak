@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>JustNothing.co Shatter Stinger</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --neon: #b44dff;
+  --neon-bright: #d580ff;
+  --neon-dim: #7b2fba;
+  --accent: #ff44cc;
+  --bg: #0a0514;
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  width: 1920px; height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Orbitron', sans-serif;
+}
+
+/* === STAGE === */
+.stage {
+  position: absolute; inset: 0;
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+}
+.stage::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg,
+    transparent 0px, transparent 2px,
+    rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* === BACKDROP — guarantees opacity at transition point === */
+.backdrop {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  z-index: 0;
+  animation: backdropLife 1.5s linear forwards;
+}
+@keyframes backdropLife {
+  0%   { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* === SHARD LAYERS === */
+.shard-layer {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  z-index: 2;
+}
+
+/* === SHARDS === */
+.shard {
+  position: absolute;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+.shard::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(180,77,255,0.15) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Phase 1: in place → fly toward camera */
+.shard.p1 {
+  background: var(--bg);
+  box-shadow: inset 0 0 20px rgba(123,47,186,0.15);
+  opacity: 1;
+  animation: shatterOut var(--dur) cubic-bezier(0.55,0,1,0.45) var(--d1) forwards;
+}
+
+/* Phase 2: fly in from behind → land → fade */
+.shard.p2 {
+  background: var(--bg);
+  opacity: 0;
+  animation:
+    reassembleIn var(--dur2) cubic-bezier(0.22,1,0.36,1) var(--d2) forwards,
+    shardFade 0.12s ease-out 1390ms forwards;
+}
+.shard.p2::before {
+  content: '';
+  position: absolute; inset: -1px;
+  border: 1px solid var(--neon);
+  box-shadow: inset 0 0 12px rgba(180,77,255,0.25), 0 0 8px var(--neon-dim);
+  opacity: 0;
+  animation: edgeGlow 0.35s ease-out var(--land) forwards;
+}
+
+@keyframes shatterOut {
+  0%   { transform: translateZ(0) rotateX(0) rotateY(0) rotateZ(0) translate(0,0); opacity: 1; }
+  12%  { opacity: 1; }
+  100% { transform: translateZ(var(--tz)) rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz)) translate(var(--tx),var(--ty)); opacity: 0; }
+}
+@keyframes reassembleIn {
+  0%   { transform: translateZ(var(--tz2)) rotateX(var(--rx2)) rotateY(var(--ry2)) rotateZ(var(--rz2)); opacity: 0; }
+  25%  { opacity: 1; }
+  100% { transform: translateZ(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); opacity: 1; }
+}
+@keyframes shardFade { to { opacity: 0; } }
+@keyframes edgeGlow { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* === CRACK LINES === */
+.crack {
+  position: absolute;
+  background: var(--neon-bright);
+  box-shadow: 0 0 6px var(--neon), 0 0 16px var(--neon), 0 0 30px var(--neon-dim);
+  opacity: 0;
+  z-index: 3;
+  will-change: opacity;
+  animation:
+    crackIn 0.12s ease-out var(--ci) forwards,
+    crackOut 0.25s ease-out var(--co) forwards;
+}
+@keyframes crackIn  { 0% { opacity:0; transform:scaleY(0.3); } 100% { opacity:1; transform:scaleY(1); } }
+@keyframes crackOut { to { opacity: 0; } }
+
+/* === PARTICLES === */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--neon-bright);
+  box-shadow: 0 0 4px var(--neon), 0 0 8px var(--accent);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: pFly var(--pd) ease-out var(--pt) forwards;
+}
+@keyframes pFly {
+  0%   { opacity:1; transform:translate(0,0) scale(1); }
+  100% { opacity:0; transform:translate(var(--px),var(--py)) scale(0); }
+}
+
+/* === SPARKS === */
+.spark {
+  position: absolute;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--neon-bright), transparent);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  animation: sFly var(--sd) ease-out var(--st) forwards;
+}
+@keyframes sFly {
+  0%   { opacity:1; transform:translate(0,0) rotate(var(--sr)); }
+  100% { opacity:0; transform:translate(var(--sx),var(--sy)) rotate(var(--sr)) scaleY(0.2); }
+}
+
+/* === LANDING FLASHES === */
+.lflash {
+  position: absolute;
+  width: 30px; height: 30px;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(180,77,255,0.8), transparent);
+  box-shadow: 0 0 12px var(--neon), 0 0 25px var(--neon-dim);
+  opacity: 0;
+  z-index: 6;
+  pointer-events: none;
+  animation: lf 0.2s ease-out var(--lt) forwards;
+}
+@keyframes lf {
+  0%   { opacity:1; transform:translate(-50%,-50%) scale(0.5); }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(2.5); }
+}
+
+/* === IMPACT FLASH === */
+.impact-flash {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 350px; height: 350px;
+  transform: translate(-50%,-50%) scale(0);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(180,77,255,0.5) 35%, transparent 70%);
+  z-index: 10;
+  pointer-events: none;
+  animation: impactBurst 0.4s ease-out 80ms forwards;
+}
+@keyframes impactBurst {
+  0%   { transform:translate(-50%,-50%) scale(0); opacity:1; }
+  35%  { opacity:1; }
+  100% { transform:translate(-50%,-50%) scale(3.5); opacity:0; }
+}
+
+/* === BRAND === */
+.brand {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-weight: 900;
+  font-size: 48px;
+  color: var(--neon-bright);
+  text-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon), 0 0 80px var(--neon-dim);
+  opacity: 0;
+  z-index: 20;
+  letter-spacing: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: brandFlash 0.35s ease-out 1050ms forwards;
+}
+@keyframes brandFlash {
+  0%   { opacity:0; transform:translate(-50%,-50%) scale(1.4); filter:brightness(2.5); }
+  30%  { opacity:1; }
+  75%  { opacity:1; }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(1); filter:brightness(1); }
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="backdrop"></div>
+  <div class="shard-layer" id="p1"></div>
+  <div class="crack-layer" id="cracks" style="position:absolute;inset:0;z-index:3"></div>
+  <div class="shard-layer" id="p2"></div>
+  <div id="fx" style="position:absolute;inset:0;z-index:5;pointer-events:none"></div>
+  <div class="impact-flash"></div>
+  <div class="brand">JustNothing.co</div>
+</div>
+<script>
+(() => {
+  const COLS = 8, ROWS = 5, W = 1920, H = 1080;
+  const SW = W/COLS, SH = H/ROWS;
+  const IX = W*0.48, IY = H*0.45;                    // impact point, slightly off-center
+  const MD = Math.sqrt(IX*IX + IY*IY);                // max distance for normalization
+
+  const $p1 = document.getElementById('p1');
+  const $p2 = document.getElementById('p2');
+  const $cr = document.getElementById('cracks');
+  const $fx = document.getElementById('fx');
+
+  const R  = (a,b) => Math.random()*(b-a)+a;
+  const RS = ()    => Math.random()<.5 ? -1 : 1;
+  const nd = (x,y) => Math.sqrt((x-IX)**2+(y-IY)**2)/MD;  // normalized distance
+
+  /* ── SHARDS ─────────────────────────────────────── */
+  for (let r=0; r<ROWS; r++) {
+    for (let c=0; c<COLS; c++) {
+      const x=c*SW, y=r*SH;
+      const n = nd(x+SW/2, y+SH/2);
+
+      // Phase 1
+      const s1 = document.createElement('div');
+      s1.className = 'shard p1';
+      const d1 = 130 + n*220;              // 130ms center → 350ms corners
+      s1.style.cssText =
+        `left:${x}px;top:${y}px;width:${SW}px;height:${SH}px;`+
+        `--d1:${d1}ms;--dur:${320+R(0,80)}ms;`+
+        `--rx:${R(50,120)*RS()}deg;--ry:${R(50,120)*RS()}deg;--rz:${R(15,55)*RS()}deg;`+
+        `--tx:${R(-350,350)}px;--ty:${R(-350,350)}px;--tz:${R(1300,2200)}px`;
+      $p1.appendChild(s1);
+
+      // Phase 2
+      const s2 = document.createElement('div');
+      s2.className = 'shard p2';
+      const d2 = 750 + n*220;              // 750ms center → 970ms corners
+      const dur2 = 300+R(0,80);
+      s2.style.cssText =
+        `left:${x}px;top:${y}px;width:${SW}px;height:${SH}px;`+
+        `--d2:${d2}ms;--dur2:${dur2}ms;--land:${d2+dur2}ms;`+
+        `--rx2:${R(50,100)*RS()}deg;--ry2:${R(50,100)*RS()}deg;--rz2:${R(15,50)*RS()}deg;`+
+        `--tz2:${R(-2200,-1300)}px`;
+      $p2.appendChild(s2);
+    }
+  }
+
+  /* ── CRACK LINES ────────────────────────────────── */
+  const mkCrack = (x,y,w,h) => {
+    const n = nd(x+w/2, y+h/2);
+    const el = document.createElement('div');
+    el.className = 'crack';
+    const ci = 70 + n*170;               // appear 70ms → 240ms
+    el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--ci:${ci}ms;--co:${ci+280}ms`;
+    $cr.appendChild(el);
+  };
+  // vertical gaps
+  for (let r=0;r<ROWS;r++) for (let c=1;c<COLS;c++) mkCrack(c*SW-1, r*SH, 2, SH);
+  // horizontal gaps
+  for (let r=1;r<ROWS;r++) for (let c=0;c<COLS;c++) mkCrack(c*SW, r*SH-1, SW, 2);
+
+  /* ── PARTICLES (shatter phase) ──────────────────── */
+  for (let i=0; i<70; i++) {
+    const px = R(0,W), py = R(0,H);
+    const n = nd(px,py);
+    const sz = R(2,5);
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.cssText =
+      `left:${px}px;top:${py}px;width:${sz}px;height:${sz}px;`+
+      `--pt:${100+n*200+R(0,80)}ms;--pd:${R(300,550)}ms;`+
+      `--px:${R(-180,180)}px;--py:${R(-180,180)}px`;
+    $fx.appendChild(el);
+  }
+
+  /* ── SPARKS ─────────────────────────────────────── */
+  for (let i=0; i<35; i++) {
+    const sx = R(100,W-100), sy = R(80,H-80);
+    const n = nd(sx,sy);
+    const el = document.createElement('div');
+    el.className = 'spark';
+    el.style.cssText =
+      `left:${sx}px;top:${sy}px;height:${R(8,22)}px;`+
+      `--st:${120+n*200+R(0,60)}ms;--sd:${R(250,450)}ms;`+
+      `--sx:${R(-120,120)}px;--sy:${R(-120,120)}px;--sr:${R(0,360)}deg`;
+    $fx.appendChild(el);
+  }
+
+  /* ── LANDING PARTICLES (reassemble phase) ───────── */
+  for (let i=0; i<45; i++) {
+    const px = R(0,W), py = R(0,H);
+    const n = nd(px,py);
+    const sz = R(2,4);
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.style.cssText =
+      `left:${px}px;top:${py}px;width:${sz}px;height:${sz}px;`+
+      `--pt:${750+n*220+R(250,350)}ms;--pd:${R(200,350)}ms;`+
+      `--px:${R(-80,80)}px;--py:${R(-80,80)}px;`+
+      `background:var(--accent);box-shadow:0 0 4px var(--accent),0 0 8px var(--neon)`;
+    $fx.appendChild(el);
+  }
+
+  /* ── LANDING FLASHES (grid intersections) ───────── */
+  for (let r=1;r<ROWS;r++) {
+    for (let c=1;c<COLS;c++) {
+      const x=c*SW, y=r*SH;
+      const n = nd(x,y);
+      const el = document.createElement('div');
+      el.className = 'lflash';
+      el.style.cssText = `left:${x}px;top:${y}px;--lt:${750+n*220+R(280,340)}ms`;
+      $fx.appendChild(el);
+    }
+  }
+})();
+</script>
+</body>
+</html>

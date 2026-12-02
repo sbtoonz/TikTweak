@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=600">
+<title>Chat Overlay</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#0a0514;
+    --font-heading:'Bungee',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:400px;height:600px;overflow:hidden;background:transparent;font-family:var(--font-body)}
+  #chat{
+    position:absolute;bottom:0;left:0;right:0;
+    display:flex;flex-direction:column;justify-content:flex-end;
+    max-height:600px;padding:8px;gap:4px;overflow:hidden;
+  }
+  .msg{
+    background:rgba(0,0,0,0.6);border-radius:8px;padding:6px 10px;
+    border-left:3px solid var(--neon);
+    animation:slide-in 0.3s ease-out;
+    max-width:100%;word-wrap:break-word;
+  }
+  .msg.cmd-reply{border-left-color:var(--gold);background:rgba(255,215,0,0.1)}
+  .msg-name{
+    font-family:var(--font-heading);font-size:13px;font-weight:700;
+    color:var(--green);display:inline;
+  }
+  .msg-text{font-size:15px;color:var(--text);margin-left:6px}
+  .msg-badge{font-size:10px;margin-left:4px;opacity:0.6}
+  .msg-cmd{color:var(--gold);font-family:var(--font-mono);font-size:13px}
+  @keyframes slide-in{
+    from{opacity:0;transform:translateY(20px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  @keyframes fade-out{
+    from{opacity:1}
+    to{opacity:0;transform:translateY(-10px)}
+  }
+  .fading{animation:fade-out 0.5s ease-out forwards}
+</style>
+</head>
+<body>
+<div id="chat"></div>
+<script>
+const MAX_MESSAGES = 25;
+const FADE_AFTER = 60000;
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function addMessage(nickname, message, type) {
+  const chat = document.getElementById('chat');
+  const el = document.createElement('div');
+  el.className = 'msg' + (type === 'cmd' ? ' cmd-reply' : '');
+  if (type === 'cmd') {
+    el.innerHTML = `<span class="msg-cmd">${esc(message)}</span>`;
+  } else {
+    el.innerHTML = `<span class="msg-name">${esc(nickname)}</span><span class="msg-text">${esc(message)}</span>`;
+  }
+  chat.appendChild(el);
+  while (chat.children.length > MAX_MESSAGES) {
+    chat.removeChild(chat.firstChild);
+  }
+  setTimeout(() => {
+    el.classList.add('fading');
+    el.addEventListener('animationend', () => el.remove());
+  }, FADE_AFTER);
+}
+
+function connectWS() {
+  let ws;
+  const port = window.__bridgePort || 8765;
+  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  ws.onopen = () => console.log('[CHAT-OVERLAY] Connected');
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'chat') addMessage(msg.nickname, msg.message, 'chat');
+      if (msg.type === 'chatbotReply') addMessage('Bot', msg.message, 'cmd');
+    } catch(_) {}
+  };
+  ws.onclose = () => { console.log('[CHAT-OVERLAY] Disconnected'); setTimeout(connectWS, 5000); };
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1080, height=960">
+<title>VT - Likes</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    width:1080px;height:960px;overflow:hidden;
+    background:transparent;
+    position:relative;
+  }
+  .heart{
+    position:absolute;pointer-events:none;
+    will-change:transform,opacity;
+    opacity:0;
+    right:40px;bottom:60px;
+  }
+  .heart svg{display:block}
+
+  @keyframes tikTokFloat{
+    0%{opacity:0;transform:scale(0.3) translateY(0)}
+    5%{opacity:1;transform:scale(1.1) translateY(-10px)}
+    10%{transform:scale(1) translateY(-40px)}
+    100%{opacity:0;transform:scale(0.4) translateY(-850px)}
+  }
+  @keyframes tikTokDrift1{
+    0%{margin-right:0}
+    25%{margin-right:30px}
+    50%{margin-right:-20px}
+    75%{margin-right:40px}
+    100%{margin-right:10px}
+  }
+  @keyframes tikTokDrift2{
+    0%{margin-right:0}
+    25%{margin-right:-25px}
+    50%{margin-right:35px}
+    75%{margin-right:-15px}
+    100%{margin-right:20px}
+  }
+  @keyframes tikTokDrift3{
+    0%{margin-right:0}
+    33%{margin-right:45px}
+    66%{margin-right:-30px}
+    100%{margin-right:5px}
+  }
+</style>
+</head>
+<body>
+<script>
+const COLORS = [
+  '#FE2C55', // TikTok red
+  '#25F4EE', // TikTok teal
+  '#FF6EB4', // pink
+  '#FFDD00', // yellow
+  '#A855F7', // purple
+  '#3B82F6', // blue
+  '#22C55E', // green
+  '#FF4500', // orange-red
+];
+
+const DRIFTS = ['tikTokDrift1','tikTokDrift2','tikTokDrift3'];
+
+function heartSVG(color, size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg">
+    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+  </svg>`;
+}
+
+function spawnHearts(count) {
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'heart';
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    const size = 28 + Math.random() * 24;
+    el.innerHTML = heartSVG(color, size);
+    el.style.right = (20 + Math.random() * 80) + 'px';
+    const dur = 2.5 + Math.random() * 2.5;
+    const delay = Math.random() * 0.6;
+    const drift = DRIFTS[Math.floor(Math.random() * DRIFTS.length)];
+    const driftDur = 1.5 + Math.random() * 2;
+    el.style.animation = `tikTokFloat ${dur}s ${delay}s ease-out forwards, ${drift} ${driftDur}s ${delay}s ease-in-out infinite`;
+    el.style.filter = `drop-shadow(0 0 6px ${color}80)`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), (dur + delay) * 1000 + 200);
+  }
+}
+
+let ws;
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onopen = () => console.log('[LIKES] Connected');
+  ws.onmessage = e => {
+    try {
+      const ev = JSON.parse(e.data);
+      if (ev.type === 'like') {
+        spawnHearts(6 + Math.floor(Math.random() * 10));
+      }
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connect, 5000);
+  ws.onerror = () => ws.close();
+}
+connect();
+</script>
+</body>
+</html>

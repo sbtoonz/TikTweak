@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920,height=1080">
+<title>JustNothing.co — Neon Tunnel Stinger</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon: #b44dff;
+    --neon-bright: #d580ff;
+    --neon-dim: #7b2fba;
+    --accent: #ff44cc;
+    --bg: #0a0514;
+  }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    width: 1920px; height: 1080px; overflow: hidden;
+    background: transparent; font-family: 'Orbitron', sans-serif;
+  }
+
+  /* Main container */
+  #stinger {
+    position: absolute; inset: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+
+  /* Dark overlay that fades in/out */
+  #darkness {
+    position: absolute; inset: 0;
+    background: var(--bg);
+    opacity: 0;
+    z-index: 1;
+  }
+
+  /* 3D tunnel viewport */
+  #tunnel {
+    position: absolute; inset: 0;
+    perspective: 800px;
+    perspective-origin: 50% 50%;
+    z-index: 2;
+  }
+  #tunnel-inner {
+    position: absolute;
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+  }
+
+  /* Grid ring */
+  .ring {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform-style: preserve-3d;
+    border: 2px solid var(--neon);
+    box-shadow: 0 0 8px var(--neon), 0 0 20px var(--neon-dim), inset 0 0 8px var(--neon-dim);
+    opacity: 0;
+    /* Grid pattern via gradients */
+    background:
+      repeating-linear-gradient(90deg, transparent, transparent 58px, rgba(180,77,255,0.15) 58px, rgba(180,77,255,0.15) 60px),
+      repeating-linear-gradient(0deg, transparent, transparent 58px, rgba(180,77,255,0.15) 58px, rgba(180,77,255,0.15) 60px);
+  }
+
+  /* Speed lines */
+  .speed-line {
+    position: absolute;
+    width: 2px;
+    background: linear-gradient(to bottom, transparent, var(--neon-bright), var(--neon), transparent);
+    box-shadow: 0 0 6px var(--neon), 0 0 12px var(--neon-dim);
+    opacity: 0;
+    transform-style: preserve-3d;
+  }
+
+  /* Particles */
+  .particle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: var(--neon-bright);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--neon-bright), 0 0 12px var(--neon);
+    opacity: 0;
+    transform-style: preserve-3d;
+  }
+
+  /* Brand text */
+  #brand {
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%) translateZ(-2000px) scale(0.1);
+    font-size: 72px; font-weight: 900;
+    color: var(--neon-bright);
+    text-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon-dim), 0 0 80px var(--accent);
+    white-space: nowrap;
+    opacity: 0;
+    z-index: 3;
+    transform-style: preserve-3d;
+    letter-spacing: 4px;
+  }
+
+  /* Neon flash overlay */
+  #flash {
+    position: absolute; inset: 0;
+    background: var(--neon);
+    opacity: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  /* Vignette for edge darkening */
+  #vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 30%, var(--bg) 100%);
+    opacity: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="stinger">
+  <div id="darkness"></div>
+  <div id="tunnel">
+    <div id="tunnel-inner"></div>
+  </div>
+  <div id="brand">JustNothing.co</div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+</div>
+
+<script>
+(function() {
+  const DURATION = 1500;       // total ms
+  const MID = 750;             // transition point ms
+  const NUM_RINGS = 14;
+  const NUM_SPEED_LINES = 30;
+  const NUM_PARTICLES = 40;
+  const Z_FAR = -2500;
+  const Z_NEAR = 600;
+
+  const tunnelInner = document.getElementById('tunnel-inner');
+  const darkness = document.getElementById('darkness');
+  const brand = document.getElementById('brand');
+  const flash = document.getElementById('flash');
+  const vignette = document.getElementById('vignette');
+
+  // Create ring elements
+  const rings = [];
+  for (let i = 0; i < NUM_RINGS; i++) {
+    const el = document.createElement('div');
+    el.className = 'ring';
+    // Rings get slightly larger as they go further back to create tunnel perspective
+    const size = 300 + i * 40;
+    el.style.width = size + 'px';
+    el.style.height = size * 0.6 + 'px';
+    el.style.marginLeft = -size / 2 + 'px';
+    el.style.marginTop = -size * 0.3 + 'px';
+    el.style.borderRadius = '4px';
+    tunnelInner.appendChild(el);
+    rings.push({
+      el,
+      // Stagger starting Z positions evenly across depth
+      startZ: Z_FAR + (i / NUM_RINGS) * (Z_NEAR - Z_FAR) * 0.6 + Z_FAR * 0.2,
+      size
+    });
+  }
+
+  // Create speed lines
+  const speedLines = [];
+  for (let i = 0; i < NUM_SPEED_LINES; i++) {
+    const el = document.createElement('div');
+    el.className = 'speed-line';
+    const h = 100 + Math.random() * 200;
+    el.style.height = h + 'px';
+    // Distribute around edges
+    const angle = (i / NUM_SPEED_LINES) * Math.PI * 2;
+    const radius = 300 + Math.random() * 500;
+    const cx = 960 + Math.cos(angle) * radius;
+    const cy = 540 + Math.sin(angle) * radius;
+    el.style.left = cx + 'px';
+    el.style.top = cy + 'px';
+    el.style.transformOrigin = 'center center';
+    el.style.transform = `rotate(${angle + Math.PI / 2}rad)`;
+    tunnelInner.appendChild(el);
+    speedLines.push({
+      el, angle, radius, h,
+      startZ: Z_FAR + Math.random() * Math.abs(Z_FAR),
+      cx, cy
+    });
+  }
+
+  // Create particles
+  const particles = [];
+  for (let i = 0; i < NUM_PARTICLES; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 50 + Math.random() * 600;
+    el.style.left = (960 + Math.cos(angle) * radius) + 'px';
+    el.style.top = (540 + Math.sin(angle) * radius) + 'px';
+    tunnelInner.appendChild(el);
+    particles.push({
+      el, angle, radius,
+      startZ: Z_FAR * 0.5 - Math.random() * 1500,
+      speed: 0.8 + Math.random() * 0.4
+    });
+  }
+
+  // Easing helpers
+  function easeIn(t) { return t * t * t; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOut(t) { return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
+
+  let startTime = null;
+
+  function animate(now) {
+    if (!startTime) startTime = now;
+    const elapsed = now - startTime;
+    if (elapsed > DURATION) {
+      // Ensure fully transparent at end
+      darkness.style.opacity = 0;
+      flash.style.opacity = 0;
+      vignette.style.opacity = 0;
+      brand.style.opacity = 0;
+      rings.forEach(r => r.el.style.opacity = 0);
+      speedLines.forEach(s => s.el.style.opacity = 0);
+      particles.forEach(p => p.el.style.opacity = 0);
+      return;
+    }
+
+    const t = elapsed / DURATION; // 0..1
+    const tMid = elapsed / MID;   // 0..1 at midpoint, >1 after
+
+    // === PHASE 1: 0 - 0.75s ===
+    if (elapsed <= MID) {
+      const p = elapsed / MID; // 0..1 within phase 1
+      const accel = easeIn(p); // accelerating
+
+      // Darkness fades in — must reach 1.0 at transition point for OBS scene switch
+      darkness.style.opacity = easeInOut(p);
+
+      // Vignette
+      vignette.style.opacity = p * 0.8;
+
+      // Rings fly toward camera
+      const zTravel = (Z_NEAR - Z_FAR) * 1.4;
+      for (let i = 0; i < rings.length; i++) {
+        const r = rings[i];
+        // Each ring cycles through the tunnel
+        let z = r.startZ + accel * zTravel;
+        // Wrap around for continuous tunnel feel
+        const range = Z_NEAR - Z_FAR;
+        while (z > Z_NEAR) z -= range;
+        while (z < Z_FAR) z += range;
+
+        r.el.style.transform = `translateZ(${z}px)`;
+        // Opacity based on Z: visible in mid-range
+        const zNorm = (z - Z_FAR) / (Z_NEAR - Z_FAR); // 0=far, 1=near
+        let ringOpacity = 0;
+        if (zNorm < 0.1) ringOpacity = zNorm / 0.1;
+        else if (zNorm > 0.85) ringOpacity = (1 - zNorm) / 0.15;
+        else ringOpacity = 1;
+        ringOpacity *= Math.min(1, p * 4); // fade in at start
+        r.el.style.opacity = Math.max(0, ringOpacity);
+
+        // Glow intensifies with speed
+        const glowSize = 8 + accel * 20;
+        r.el.style.boxShadow = `0 0 ${glowSize}px var(--neon), 0 0 ${glowSize*2}px var(--neon-dim), inset 0 0 ${glowSize}px var(--neon-dim)`;
+      }
+
+      // Speed lines
+      for (let i = 0; i < speedLines.length; i++) {
+        const s = speedLines[i];
+        let z = s.startZ + accel * zTravel * 0.8;
+        while (z > Z_NEAR) z -= (Z_NEAR - Z_FAR);
+        const zNorm = (z - Z_FAR) / (Z_NEAR - Z_FAR);
+        const stretch = 1 + accel * 4;
+        s.el.style.transform = `rotate(${s.angle + Math.PI/2}rad) scaleY(${stretch}) translateZ(${z}px)`;
+        s.el.style.opacity = Math.min(1, p * 3) * (zNorm > 0.3 && zNorm < 0.9 ? 0.7 : 0.1);
+      }
+
+      // Particles
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        let z = pt.startZ + accel * zTravel * pt.speed;
+        while (z > Z_NEAR) z -= (Z_NEAR - Z_FAR);
+        pt.el.style.transform = `translateZ(${z}px)`;
+        pt.el.style.opacity = Math.min(1, p * 3) * 0.8;
+      }
+
+      // Brand text: appears at 0.5s (p=0.667), flies through at 0.65s (p=0.867)
+      if (p >= 0.667) {
+        const bp = (p - 0.667) / 0.333; // 0..1 from 0.5s to 0.75s
+        const bAccel = easeIn(bp);
+        const bZ = -2000 + bAccel * 3000; // -2000 to +1000
+        const bScale = 0.2 + bAccel * 8;
+        brand.style.opacity = bp < 0.7 ? Math.min(1, bp * 4) : Math.max(0, 1 - (bp - 0.7) / 0.3);
+        brand.style.transform = `translate(-50%, -50%) translateZ(${bZ}px) scale(${bScale})`;
+      } else {
+        brand.style.opacity = 0;
+      }
+
+      // Neon flash at peak — builds to bright burst at transition point
+      if (p > 0.85) {
+        flash.style.opacity = (p - 0.85) / 0.15 * 0.8;
+        flash.style.background = 'var(--neon-bright)';
+      } else {
+        flash.style.opacity = 0;
+      }
+
+    // === PHASE 2: 0.75 - 1.5s ===
+    } else {
+      const p = (elapsed - MID) / (DURATION - MID); // 0..1 within phase 2
+      const decel = easeOut(p); // decelerating
+
+      // Darkness clears from center outward — starts at 1.0, ends at 0.0
+      // Use radial wipe: center clears first, edges follow
+      const clearRadius = decel * 120;
+      if (clearRadius < 5) {
+        darkness.style.opacity = 1;
+        darkness.style.background = 'var(--bg)';
+      } else {
+        darkness.style.opacity = 1;
+        darkness.style.background = `radial-gradient(ellipse ${clearRadius}% ${clearRadius}% at center, transparent ${Math.min(clearRadius * 0.6, 80)}%, var(--bg) 100%)`;
+      }
+      // At end, force fully transparent
+      if (p > 0.95) {
+        darkness.style.opacity = 1 - ((p - 0.95) / 0.05);
+      }
+
+      // Vignette fades out
+      vignette.style.opacity = Math.max(0, (1 - decel) * 0.8);
+
+      // Flash: bright at start of phase 2, fades
+      if (p < 0.15) {
+        flash.style.opacity = 0.6 * (1 - p / 0.15);
+        flash.style.background = p < 0.05 ? 'var(--neon-bright)' : 'var(--neon)';
+      } else if (p > 0.92) {
+        // Final neon pulse
+        const pp = (p - 0.92) / 0.08;
+        flash.style.opacity = Math.sin(pp * Math.PI) * 0.25;
+        flash.style.background = 'var(--accent)';
+      } else {
+        flash.style.opacity = 0;
+      }
+
+      // Rings recede / reverse
+      const zTravel = (Z_NEAR - Z_FAR) * 1.2;
+      for (let i = 0; i < rings.length; i++) {
+        const r = rings[i];
+        let z = r.startZ + (1 - decel) * zTravel * 0.5;
+        while (z > Z_NEAR) z -= (Z_NEAR - Z_FAR);
+        while (z < Z_FAR) z += (Z_NEAR - Z_FAR);
+
+        r.el.style.transform = `translateZ(${z}px)`;
+        const zNorm = (z - Z_FAR) / (Z_NEAR - Z_FAR);
+        let ringOpacity = (zNorm > 0.1 && zNorm < 0.85) ? 1 : 0.2;
+        ringOpacity *= (1 - decel); // fade out
+        r.el.style.opacity = Math.max(0, ringOpacity);
+
+        const glowSize = 8 + (1 - decel) * 15;
+        r.el.style.boxShadow = `0 0 ${glowSize}px var(--neon), 0 0 ${glowSize*2}px var(--neon-dim), inset 0 0 ${glowSize}px var(--neon-dim)`;
+      }
+
+      // Speed lines slow and fade
+      for (let i = 0; i < speedLines.length; i++) {
+        const s = speedLines[i];
+        const stretch = 1 + (1 - decel) * 2;
+        let z = s.startZ + (1 - decel) * zTravel * 0.3;
+        while (z > Z_NEAR) z -= (Z_NEAR - Z_FAR);
+        s.el.style.transform = `rotate(${s.angle + Math.PI/2}rad) scaleY(${stretch}) translateZ(${z}px)`;
+        s.el.style.opacity = (1 - decel) * 0.5;
+      }
+
+      // Particles fade
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        pt.el.style.opacity = (1 - decel) * 0.5;
+      }
+
+      // Brand stays hidden in phase 2
+      brand.style.opacity = 0;
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  // Auto-play on load
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>

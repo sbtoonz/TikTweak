@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sound Alerts</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  *{margin:0;padding:0}
+  body{width:1px;height:1px;overflow:hidden;background:transparent}
+</style>
+</head>
+<body>
+<script>
+// Invisible widget — add as 1x1 browser source in OBS to play sound alerts
+const soundQueue = [];
+let playing = false;
+let volume = 0.8;
+
+function processQueue() {
+  if (playing || !soundQueue.length) return;
+  playing = true;
+  const { sound } = soundQueue.shift();
+  const url = sound.startsWith('http') ? sound : `sounds/${sound}`;
+  const audio = new Audio(url);
+  audio.volume = volume;
+  audio.onended = () => { playing = false; processQueue(); };
+  audio.onerror = () => { console.log('[SOUND] Failed to play:', sound); playing = false; processQueue(); };
+  audio.play().catch(() => { playing = false; processQueue(); });
+}
+
+function connectWS() {
+  let ws;
+  const port = window.__bridgePort || 8765;
+  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  ws.onopen = () => console.log('[SOUND-ALERTS] Connected');
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'playSound') {
+        soundQueue.push({ sound: msg.sound });
+        processQueue();
+      }
+      if (msg.type === 'soundVolume') volume = (msg.volume || 80) / 100;
+    } catch(_) {}
+  };
+  ws.onclose = () => setTimeout(connectWS, 5000);
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>

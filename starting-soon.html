@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Starting Soon</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --neon: #b44dff; --neon-bright: #d580ff; --neon-dim: #7b2fba;
+    --neon-glow: rgba(180,77,255,0.6); --bg-solid: #0a0514;
+    --border: rgba(180,77,255,0.5); --text: #e0d0f0; --accent: #ff44cc;
+  }
+  body { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg-solid); font-family: 'Rajdhani', sans-serif; color: var(--text); display: flex; align-items: center; justify-content: center; }
+
+  .scanlines { position: absolute; inset: 0; pointer-events: none; z-index: 999; background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); }
+
+  /* GRID LINES */
+  .grid { position: absolute; inset: 0; z-index: 0;
+    background-image: linear-gradient(rgba(180,77,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(180,77,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px; animation: grid-scroll 20s linear infinite; }
+  @keyframes grid-scroll { 0% { background-position: 0 0; } 100% { background-position: 60px 60px; } }
+
+  /* RADIAL GLOW */
+  .radial { position: absolute; inset: 0; z-index: 1; background: radial-gradient(ellipse 800px 500px at center, rgba(180,77,255,0.08), transparent 70%); }
+
+  /* CODE RAIN */
+  .code-bg { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+  .code-col { position: absolute; top: -100%; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--neon); opacity: 0.06; line-height: 1.4; white-space: pre; animation: rain linear infinite; }
+  @keyframes rain { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
+
+  /* CENTER CONTENT */
+  .center { position: relative; z-index: 10; text-align: center; }
+
+  .main-title {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 90px;
+    letter-spacing: 12px; text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 0%, var(--neon-bright) 50%, var(--neon) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 30px var(--neon-glow)) drop-shadow(0 0 60px rgba(180,77,255,0.3));
+    animation: title-pulse 3s ease-in-out infinite, glitch 10s linear infinite;
+    margin-bottom: 10px;
+  }
+
+  .sub-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 18px;
+    letter-spacing: 8px; color: var(--neon-bright); opacity: 0.8;
+    margin-bottom: 50px;
+  }
+
+  /* DECORATIVE LINE */
+  .deco-line { width: 400px; height: 2px; background: linear-gradient(90deg, transparent, var(--neon), transparent); margin: 0 auto 40px; position: relative; }
+  .deco-line::before { content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%); width: 8px; height: 8px; background: var(--neon); border-radius: 50%; box-shadow: 0 0 12px var(--neon-glow); }
+
+  /* STREAM NAME */
+  .stream-name {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 52px;
+    letter-spacing: 6px;
+    background: linear-gradient(180deg, #fff, var(--neon-bright));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 15px var(--neon-glow));
+    margin-bottom: 8px;
+  }
+
+  .tagline {
+    font-family: 'Share Tech Mono', monospace; font-size: 14px;
+    letter-spacing: 6px; color: var(--neon-bright); margin-bottom: 50px;
+  }
+
+  /* SOCIALS ROW */
+  .socials { display: flex; gap: 36px; justify-content: center; }
+  .social-item { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+  .social-icon { width: 24px; height: 24px; background: var(--neon); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; }
+
+  /* HEX DECORATIONS */
+  .hex { position: absolute; z-index: 2; border: 1px solid rgba(180,77,255,0.1); transform: rotate(45deg); animation: hex-float 8s ease-in-out infinite; }
+  .hex1 { width: 80px; height: 80px; top: 15%; left: 8%; animation-delay: 0s; }
+  .hex2 { width: 50px; height: 50px; top: 25%; right: 12%; animation-delay: -2s; }
+  .hex3 { width: 120px; height: 120px; bottom: 20%; left: 15%; animation-delay: -4s; }
+  .hex4 { width: 60px; height: 60px; bottom: 30%; right: 8%; animation-delay: -6s; }
+  .hex5 { width: 40px; height: 40px; top: 60%; left: 5%; animation-delay: -3s; }
+  @keyframes hex-float { 0%,100% { opacity: 0.3; transform: rotate(45deg) translateY(0); } 50% { opacity: 0.6; transform: rotate(45deg) translateY(-15px); } }
+
+  /* CORNER BRACKETS */
+  .bracket { position: absolute; z-index: 5; width: 60px; height: 60px; border-color: var(--neon); border-style: solid; }
+  .bracket.tl { top: 40px; left: 40px; border-width: 3px 0 0 3px; }
+  .bracket.tr { top: 40px; right: 40px; border-width: 3px 3px 0 0; }
+  .bracket.bl { bottom: 40px; left: 40px; border-width: 0 0 3px 3px; }
+  .bracket.br { bottom: 40px; right: 40px; border-width: 0 3px 3px 0; }
+
+  /* LOADING BAR */
+  .loading-wrap { width: 300px; margin: 40px auto 0; }
+  .loading-label { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--neon-dim); letter-spacing: 3px; text-align: left; margin-bottom: 6px; }
+  .loading-bar { height: 3px; background: rgba(180,77,255,0.15); border-radius: 2px; overflow: hidden; }
+  .loading-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--neon), var(--accent)); border-radius: 2px; box-shadow: 0 0 10px var(--neon-glow); animation: load-sweep 4s ease-in-out infinite; }
+  @keyframes load-sweep { 0% { width: 0%; margin-left: 0; } 50% { width: 60%; margin-left: 20%; } 100% { width: 0%; margin-left: 100%; } }
+
+  @keyframes title-pulse { 0%,100% { filter: drop-shadow(0 0 30px var(--neon-glow)) drop-shadow(0 0 60px rgba(180,77,255,0.3)); } 50% { filter: drop-shadow(0 0 40px var(--neon-glow)) drop-shadow(0 0 80px rgba(180,77,255,0.5)); } }
+  @keyframes glitch { 0%,96%,100% { transform: translate(0); } 97% { transform: translate(-3px,2px); } 98% { transform: translate(3px,-2px); } 99% { transform: translate(-2px,-1px); } }
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="grid"></div>
+<div class="radial"></div>
+
+<div class="code-bg">
+  <div class="code-col" style="left:5%;animation-duration:28s">0x4F2A&#10;int main()&#10;return 0;&#10;#include</div>
+  <div class="code-col" style="left:20%;animation-duration:32s;animation-delay:-5s">async fn()&#10;await res&#10;pub struct</div>
+  <div class="code-col" style="left:35%;animation-duration:25s;animation-delay:-10s">console.log&#10;fetch(url)&#10;useState()</div>
+  <div class="code-col" style="left:50%;animation-duration:30s;animation-delay:-3s">SELECT *&#10;FROM users&#10;GROUP BY</div>
+  <div class="code-col" style="left:65%;animation-duration:27s;animation-delay:-8s">docker run&#10;kubectl get&#10;git push</div>
+  <div class="code-col" style="left:80%;animation-duration:33s;animation-delay:-12s">mov eax,1&#10;push rbp&#10;xor rax,rax</div>
+  <div class="code-col" style="left:93%;animation-duration:26s;animation-delay:-7s">chmod +x&#10;pipe | grep&#10;awk '{$1}'</div>
+</div>
+
+<div class="hex hex1"></div>
+<div class="hex hex2"></div>
+<div class="hex hex3"></div>
+<div class="hex hex4"></div>
+<div class="hex hex5"></div>
+
+<div class="bracket tl"></div>
+<div class="bracket tr"></div>
+<div class="bracket bl"></div>
+<div class="bracket br"></div>
+
+<div class="center">
+  <div class="stream-name">JustNothing.co</div>
+  <div class="tagline">CODE. LIFT. DRIVE. WIN.</div>
+  <div class="deco-line"></div>
+  <div class="main-title">STARTING SOON</div>
+  <div class="sub-title">STREAM INITIALIZING...</div>
+
+  <div class="loading-wrap">
+    <div class="loading-label">// LOADING</div>
+    <div class="loading-bar"><div class="loading-fill"></div></div>
+  </div>
+
+  <div style="margin-top: 50px;">
+    <div class="socials">
+      <div class="social-item"><div class="social-icon">YT</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">IG</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">X</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">DC</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">TK</div>JustNothing.co</div>
+      <div class="social-item"><div class="social-icon">TW</div>JustNothing.co</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

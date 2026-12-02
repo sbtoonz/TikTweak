@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok OBS Overlay Manager</title>
+<link rel="stylesheet" href="app.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fira+Code&family=Inter:wght@400;500;600;700&family=JetBrains+Mono&family=Montserrat:wght@400;600;700&family=Orbitron:wght@400;700;900&family=Poppins:wght@400;600;700&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <h1>TikTok OBS Overlay Manager</h1>
+  <div id="bridge-status" class="status offline">Offline</div>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="bridge">Bridge</button>
+  <button class="tab" data-tab="theme">Theme</button>
+  <button class="tab" data-tab="widgets">Widgets</button>
+  <button class="tab" data-tab="economy">Economy</button>
+  <button class="tab" data-tab="sounds">Sounds</button>
+  <button class="tab" data-tab="tts">TTS</button>
+  <button class="tab" data-tab="spotify">Music</button>
+  <button class="tab" data-tab="rules">Rules</button>
+  <button class="tab" data-tab="obs">OBS</button>
+  <button class="tab" data-tab="gamecontrol">Game</button>
+  <button class="tab" data-tab="test">Test</button>
+  <button class="tab" data-tab="help">Help</button>
+</nav>
+
+<!-- BRIDGE TAB -->
+<section id="tab-bridge" class="tab-content active">
+  <div class="card">
+    <h2>TikTok Connection</h2>
+    <div class="row">
+      <label>Username</label>
+      <div class="input-group">
+        <span class="prefix">@</span>
+        <input type="text" id="username" placeholder="your_tiktok_username">
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:8px">
+      <button id="btn-start" class="btn primary">Connect to Live</button>
+      <button id="btn-stop" class="btn danger" disabled>Stop Bridge</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Bridge Log</h2>
+    <pre id="bridge-log"></pre>
+  </div>
+</section>
+
+<!-- THEME TAB -->
+<section id="tab-theme" class="tab-content">
+  <div class="theme-layout">
+    <!-- LEFT: Controls -->
+    <div class="theme-controls">
+
+      <div class="card">
+        <h2>Presets</h2>
+        <div class="preset-grid" id="preset-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Colors</h2>
+        <div class="color-grid-v2">
+          <div class="color-group">
+            <div class="color-group-label">Primary</div>
+            <div class="color-row-v2">
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorPrimary" value="#b44dff">
+                <span class="swatch-label">Base</span>
+              </div>
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorPrimaryBright" value="#d580ff">
+                <span class="swatch-label">Bright</span>
+              </div>
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorPrimaryDim" value="#7b2fba">
+                <span class="swatch-label">Dim</span>
+              </div>
+            </div>
+          </div>
+          <div class="color-group">
+            <div class="color-group-label">Accents</div>
+            <div class="color-row-v2">
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorAccent" value="#ff44cc">
+                <span class="swatch-label">Accent</span>
+              </div>
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorGold" value="#ffd700">
+                <span class="swatch-label">Gold</span>
+              </div>
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorGreen" value="#44ffaa">
+                <span class="swatch-label">Green</span>
+              </div>
+            </div>
+          </div>
+          <div class="color-group">
+            <div class="color-group-label">Base</div>
+            <div class="color-row-v2">
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorText" value="#e0d0f0">
+                <span class="swatch-label">Text</span>
+              </div>
+              <div class="color-swatch-wrap">
+                <input type="color" data-key="colorBg" value="#0a0514">
+                <span class="swatch-label">BG</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Fonts</h2>
+        <div class="font-grid-v2">
+          <div class="font-item-v2">
+            <label>Heading</label>
+            <select data-key="fontHeading">
+              <option value="Orbitron">Orbitron</option>
+              <option value="Bungee">Bungee</option>
+              <option value="Montserrat">Montserrat</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Inter">Inter</option>
+              <option value="Rajdhani">Rajdhani</option>
+            </select>
+            <div class="font-sample" id="font-sample-heading" style="font-family:'Orbitron',sans-serif">MEGA GIFT ALERT</div>
+          </div>
+          <div class="font-item-v2">
+            <label>Body</label>
+            <select data-key="fontBody">
+              <option value="Rajdhani">Rajdhani</option>
+              <option value="Inter">Inter</option>
+              <option value="Poppins">Poppins</option>
+              <option value="Montserrat">Montserrat</option>
+            </select>
+            <div class="font-sample" id="font-sample-body" style="font-family:'Rajdhani',sans-serif">CyberWolf sent 5x Doughnut</div>
+          </div>
+          <div class="font-item-v2">
+            <label>Mono</label>
+            <select data-key="fontMono">
+              <option value="Share Tech Mono">Share Tech Mono</option>
+              <option value="JetBrains Mono">JetBrains Mono</option>
+              <option value="Fira Code">Fira Code</option>
+            </select>
+            <div class="font-sample mono" id="font-sample-mono" style="font-family:'Share Tech Mono',monospace">12,345 / 100,000</div>
+          </div>
+        </div>
+      </div>
+      <button id="btn-save-theme" class="btn primary full">Save Theme</button>
+    </div>
+
+    <!-- RIGHT: Live Preview -->
+    <div class="theme-preview-panel" id="theme-preview-panel">
+      <div class="preview-label">LIVE PREVIEW</div>
+
+      <!-- Mock: Alert Notification -->
+      <div class="mock-widget mock-alert" id="mock-alert">
+        <div class="mock-alert-icon">&#9733;</div>
+        <div class="mock-alert-content">
+          <div class="mock-alert-action">NEW FOLLOWER</div>
+          <div class="mock-alert-name">NeonGhost</div>
+        </div>
+      </div>
+
+      <!-- Mock: Moment Notify -->
+      <div class="mock-widget mock-moment" id="mock-moment">
+        <div class="mock-moment-tier">MEGA</div>
+        <div class="mock-moment-gift">Galaxy</div>
+        <div class="mock-moment-user">PixelQueen</div>
+        <div class="mock-moment-value">1,000</div>
+      </div>
+
+      <!-- Mock: Goal Bar -->
+      <div class="mock-widget mock-goal" id="mock-goal">
+        <div class="mock-goal-label">FOLLOWER GOAL</div>
+        <div class="mock-goal-track">
+          <div class="mock-goal-fill" style="width:67%"></div>
+          <div class="mock-goal-pct">67%</div>
+        </div>
+        <div class="mock-goal-count"><span class="mock-goal-current">67</span>/100</div>
+      </div>
+
+      <!-- Mock: Top Gift -->
+      <div class="mock-widget mock-top-gift" id="mock-top-gift">
+        <div class="mock-tg-label">TOP GIFT</div>
+        <img class="mock-gift-img" src="data:image/webp;base64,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" alt="Rose">
+        <div class="mock-tg-row">
+          <div class="mock-tg-name">ShadowFox</div>
+          <div class="mock-tg-gift">Rose</div>
+          <div class="mock-tg-coins">1 &#128142;</div>
+        </div>
+      </div>
+
+      <!-- Mock: Top Streak -->
+      <div class="mock-widget mock-top-streak" id="mock-top-streak">
+        <div class="mock-ts-label">TOP STREAK</div>
+        <img class="mock-gift-img" src="data:image/webp;base64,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" alt="Doughnut">
+        <div class="mock-ts-row">
+          <div class="mock-ts-name">VoidWalker</div>
+          <div class="mock-ts-info">x10 Doughnut</div>
+          <div class="mock-ts-diamonds">300 &#128142;</div>
+        </div>
+      </div>
+
+      <!-- Mock: Follower Count -->
+      <div class="mock-widget mock-follower" id="mock-follower">
+        <div class="mock-fc-count">12,345</div>
+        <div class="mock-fc-label">FOLLOWERS</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WIDGETS TAB -->
+<section id="tab-widgets" class="tab-content">
+
+  <!-- Moment Notify -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-moment" id="wcp-moment">
+        <div class="wcp-moment-tiers">
+          <div class="wcp-tier" data-tier="big"><span class="wcp-tier-label">BIG</span><span class="wcp-tier-val" data-idx="0">500+</span></div>
+          <div class="wcp-tier" data-tier="mega"><span class="wcp-tier-label">MEGA</span><span class="wcp-tier-val" data-idx="1">1K+</span></div>
+          <div class="wcp-tier" data-tier="epic"><span class="wcp-tier-label">EPIC</span><span class="wcp-tier-val" data-idx="2">5K+</span></div>
+          <div class="wcp-tier" data-tier="legendary"><span class="wcp-tier-label">LEGENDARY</span><span class="wcp-tier-val" data-idx="3">10K+</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Moment Notify</h2>
+      <p class="widget-desc">Full-screen alert for mega gifts. Triggers based on diamond value.</p>
+      <p class="widget-desc">Full-screen takeover alert when a gift exceeds a diamond threshold. Higher tiers get bigger effects.</p>
+      <div class="row">
+        <label>BIG — blue flash, small shake</label>
+        <input type="number" data-widget="momentNotify" data-idx="0" value="500" min="1" style="max-width:80px">
+        <span class="widget-desc" style="margin:0 0 0 4px">💎 min</span>
+      </div>
+      <div class="row">
+        <label>MEGA — purple flash, particles</label>
+        <input type="number" data-widget="momentNotify" data-idx="1" value="1000" min="1" style="max-width:80px">
+        <span class="widget-desc" style="margin:0 0 0 4px">💎 min</span>
+      </div>
+      <div class="row">
+        <label>EPIC — pink flash, heavy shake</label>
+        <input type="number" data-widget="momentNotify" data-idx="2" value="5000" min="1" style="max-width:80px">
+        <span class="widget-desc" style="margin:0 0 0 4px">💎 min</span>
+      </div>
+      <div class="row">
+        <label>LEGENDARY — gold flash, max effects</label>
+        <input type="number" data-widget="momentNotify" data-idx="3" value="10000" min="1" style="max-width:80px">
+        <span class="widget-desc" style="margin:0 0 0 4px">💎 min</span>
+      </div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>moment-notify-vertical.html</code>
+        <span class="obs-size">1080x1920</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-alerts" id="wcp-alerts">
+        <div class="wcp-alert-item wcp-alert-follow">
+          <span class="wcp-alert-icon">&#9733;</span>
+          <span class="wcp-alert-text"><strong>NeonGhost</strong> followed</span>
+        </div>
+        <div class="wcp-alert-item wcp-alert-gift">
+          <span class="wcp-alert-icon">&#127873;</span>
+          <span class="wcp-alert-text"><strong>StarDust</strong> sent Rose</span>
+        </div>
+        <div class="wcp-alert-item wcp-alert-share">
+          <span class="wcp-alert-icon">&#128279;</span>
+          <span class="wcp-alert-text"><strong>MoonRider</strong> shared</span>
+        </div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Stream Alerts</h2>
+      <p class="widget-desc">Scrolling feed of follows, gifts, shares, and joins.</p>
+      <h3>Alert Colors</h3>
+      <div class="row"><label>Gift label</label><input type="color" id="alert-color-gift" value="#ffd700" data-alert="gift"></div>
+      <div class="row"><label>Follow label</label><input type="color" id="alert-color-follow" value="#b44dff" data-alert="follow"></div>
+      <div class="row"><label>Subscribe label</label><input type="color" id="alert-color-sub" value="#44ffaa" data-alert="sub"></div>
+      <div class="row"><label>Share / Join</label><input type="color" id="alert-color-misc" value="#888888" data-alert="misc"></div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>alerts-vertical.html</code>
+        <span class="obs-size">1080x1920</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Gift -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-top-gift" id="wcp-top-gift">
+        <div class="wcp-tg-label">TOP GIFT</div>
+        <img class="wcp-gift-img" src="data:image/webp;base64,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" alt="Rose">
+        <div class="wcp-tg-name">ShadowFox</div>
+        <div class="wcp-tg-detail">Rose &mdash; <span class="wcp-tg-coins">1</span> &#128142;</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Top Gift</h2>
+      <p class="widget-desc">Shows the highest single gift (or cumulative per user) this stream.</p>
+      <div class="row">
+        <label>Mode</label>
+        <select data-widget="topGift" data-field="mode">
+          <option value="single">Single Gift (highest one-time)</option>
+          <option value="total">Total (cumulative per user)</option>
+        </select>
+      </div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>top-gift.html</code>
+        <span class="obs-size">400x300</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Streak -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-top-streak" id="wcp-top-streak">
+        <div class="wcp-ts-label">TOP STREAK</div>
+        <img class="wcp-gift-img" src="data:image/webp;base64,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" alt="Doughnut">
+        <div class="wcp-ts-name">VoidWalker</div>
+        <div class="wcp-ts-detail">x10 Doughnut &mdash; <span class="wcp-ts-diamonds">300</span> &#128142;</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Top Streak</h2>
+      <p class="widget-desc">Tracks the most valuable gift streak (2+ of same gift). Ranked by total diamond value.</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>top-streak.html</code>
+        <span class="obs-size">400x300</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub/Follow Goal -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-goal" id="wcp-goal">
+        <div class="wcp-goal-label" id="wcp-goal-label">FOLLOWER GOAL</div>
+        <div class="wcp-goal-bar">
+          <div class="wcp-goal-fill" id="wcp-goal-fill" style="width:42%"></div>
+        </div>
+        <div class="wcp-goal-nums"><span id="wcp-goal-current">42</span>/<span id="wcp-goal-total">100</span></div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Sub/Follow Goal</h2>
+      <p class="widget-desc">Progress bar for follower or like goals.</p>
+      <div class="row">
+        <label>Goal</label>
+        <input type="number" data-widget="subGoal" data-field="goal" value="100" min="1">
+      </div>
+      <div class="row">
+        <label>Type</label>
+        <select data-widget="subGoal" data-field="type">
+          <option value="follow">Follow</option>
+          <option value="like">Like</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>Label</label>
+        <input type="text" data-widget="subGoal" data-field="label" value="FOLLOWER GOAL">
+      </div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>sub-goal-vertical.html</code>
+        <span class="obs-size">900x80</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Follower Count -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-follower" id="wcp-follower">
+        <div class="wcp-fc-num">12,345</div>
+        <div class="wcp-fc-label">FOLLOWERS</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Follower Count</h2>
+      <p class="widget-desc">Live follower count display, updated from TikTok roomInfo events.</p>
+      <div class="row">
+        <label>Show profile</label>
+        <label class="tts-toggle"><input type="checkbox" id="fc-show-profile" checked><span class="tts-toggle-slider"></span></label>
+        <span class="widget-desc" style="margin:0 0 0 8px">Avatar, name, handle</span>
+      </div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code id="fc-url">follower-count.html</code>
+        <span class="obs-size">400x400</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Likes/Hearts -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-likes" id="wcp-likes">
+        <svg class="wcp-heart wcp-h1" viewBox="0 0 24 24" fill="#FE2C55"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <svg class="wcp-heart wcp-h2" viewBox="0 0 24 24" fill="#25F4EE"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <svg class="wcp-heart wcp-h3" viewBox="0 0 24 24" fill="#A855F7"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <svg class="wcp-heart wcp-h4" viewBox="0 0 24 24" fill="#FFDD00"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Likes / Hearts</h2>
+      <p class="widget-desc">Floating TikTok-style hearts that spawn on likes. Multicolor (not themed).</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>likes-vertical.html</code>
+        <span class="obs-size">1080x960</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gift Counter -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-gift-counter" id="wcp-gift-counter">
+        <div class="wcp-gc-title">GIFT COUNTER</div>
+        <div class="wcp-gc-count">0</div>
+        <div class="wcp-gc-goal">/ 50</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Gift Counter</h2>
+      <p class="widget-desc">Counts a specific gift toward a goal. Configure below and the OBS URL updates automatically.</p>
+      <div class="row"><label>Gift name</label><input type="text" id="gc-gift" placeholder="e.g. Rose" value=""></div>
+      <div class="row"><label>Goal</label><input type="number" id="gc-goal" value="50" min="0"></div>
+      <div class="row"><label>Title</label><input type="text" id="gc-title" placeholder="MY CHALLENGE" value=""></div>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code id="gc-url">gift-counter.html</code>
+        <span class="obs-size">400x200</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat Overlay -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-chat" id="wcp-chat">
+        <div class="wcp-chat-msg"><span class="wcp-chat-name">CoolViewer</span> Hello stream!</div>
+        <div class="wcp-chat-msg"><span class="wcp-chat-name">NeonFan</span> Let's go!</div>
+        <div class="wcp-chat-msg wcp-chat-cmd"><span class="wcp-chat-bot">Bot:</span> Commands: !points, !top</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Chat Overlay</h2>
+      <p class="widget-desc">Shows live chat on screen with bot command responses highlighted.</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>chat-overlay.html</code>
+        <span class="obs-size">400x600</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subathon Timer -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-subathon" id="wcp-subathon">
+        <div class="wcp-sub-label">SUBATHON</div>
+        <div class="wcp-sub-timer">01:23:45</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Subathon Timer</h2>
+      <p class="widget-desc">Countdown timer that extends when viewers gift, follow, or subscribe.</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>subathon-timer.html</code>
+        <span class="obs-size">400x200</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wheel -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-wheel" id="wcp-wheel">
+        <div class="wcp-wheel-icon">🎡</div>
+        <div class="wcp-wheel-label">WHEEL</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Wheel of Fortune</h2>
+      <p class="widget-desc">Spin wheel with configurable prizes. Trigger from rules or test panel.</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>wheel.html</code>
+        <span class="obs-size">500x500</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sound Alerts -->
+  <div class="widget-card">
+    <div class="widget-card-preview">
+      <div class="wcp-sound" id="wcp-sound">
+        <div class="wcp-sound-icon">🔊</div>
+        <div class="wcp-sound-label">SOUND ALERTS</div>
+      </div>
+    </div>
+    <div class="widget-card-settings">
+      <h2>Sound Alerts</h2>
+      <p class="widget-desc">Invisible 1x1 source that plays sounds. Configure in the Sounds tab.</p>
+      <div class="widget-obs-url">
+        <span class="obs-label">OBS URL:</span>
+        <code>sound-alerts.html</code>
+        <span class="obs-size">1x1</span>
+      </div>
+    </div>
+  </div>
+
+  <button id="btn-save-widgets" class="btn primary full">Save Widget Settings</button>
+</section>
+
+<!-- TTS TAB -->
+<section id="tab-tts" class="tab-content">
+  <div class="card">
+    <h2>Text-to-Speech</h2>
+    <div class="tts-toggle-row">
+      <label class="tts-switch">
+        <input type="checkbox" id="tts-enabled">
+        <span class="tts-slider"></span>
+      </label>
+      <span class="tts-toggle-label" id="tts-toggle-label">TTS Off</span>
+      <span class="tts-status" id="tts-engine-status">Bridge not connected</span>
+    </div>
+    <p class="hint" style="margin-top:8px">Reads chat messages aloud using Kokoro AI voice. The model downloads (~87MB) on first use.</p>
+    <div class="widget-obs-url" style="margin-top:8px">
+      <span class="obs-label">OBS Audio Source:</span>
+      <code>tts-player.html</code>
+      <span class="obs-size">1x1</span>
+    </div>
+    <p class="hint">Add this as a 1x1 browser source in OBS for TTS audio output. TTS plays through this widget, not the config UI.</p>
+  </div>
+
+  <div class="card">
+    <h2>Voice</h2>
+    <div class="row">
+      <label>Voice</label>
+      <select id="tts-voice">
+        <optgroup label="American Female">
+          <option value="af_heart" selected>Heart (warm, friendly)</option>
+          <option value="af_alloy">Alloy</option>
+          <option value="af_aoede">Aoede</option>
+          <option value="af_bella">Bella</option>
+          <option value="af_jessica">Jessica</option>
+          <option value="af_kore">Kore</option>
+          <option value="af_nicole">Nicole</option>
+          <option value="af_nova">Nova</option>
+          <option value="af_river">River</option>
+          <option value="af_sarah">Sarah</option>
+          <option value="af_sky">Sky</option>
+        </optgroup>
+        <optgroup label="American Male">
+          <option value="am_adam">Adam</option>
+          <option value="am_echo">Echo</option>
+          <option value="am_eric">Eric</option>
+          <option value="am_fenrir">Fenrir</option>
+          <option value="am_liam">Liam</option>
+          <option value="am_michael">Michael</option>
+          <option value="am_onyx">Onyx</option>
+          <option value="am_puck">Puck</option>
+          <option value="am_santa">Santa</option>
+        </optgroup>
+        <optgroup label="British Female">
+          <option value="bf_alice">Alice</option>
+          <option value="bf_emma">Emma</option>
+          <option value="bf_isabella">Isabella</option>
+          <option value="bf_lily">Lily</option>
+        </optgroup>
+        <optgroup label="British Male">
+          <option value="bm_daniel">Daniel</option>
+          <option value="bm_fable">Fable</option>
+          <option value="bm_george">George</option>
+          <option value="bm_lewis">Lewis</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="row">
+      <label>Speed: <span id="tts-speed-val">1.0x</span></label>
+      <input type="range" id="tts-speed" min="0.5" max="2.0" step="0.1" value="1.0" class="tts-range">
+    </div>
+    <div class="row">
+      <label>Volume: <span id="tts-vol-val">100%</span></label>
+      <input type="range" id="tts-volume" min="0" max="100" step="5" value="100" class="tts-range">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Filters</h2>
+    <div class="row">
+      <label>Min message length (chars)</label>
+      <input type="number" id="tts-min-length" value="2" min="1" max="100">
+    </div>
+    <div class="row">
+      <label>Max message length (chars, 0 = no limit)</label>
+      <input type="number" id="tts-max-length" value="200" min="0">
+    </div>
+    <div class="row">
+      <label>Skip messages containing (comma-separated)</label>
+      <input type="text" id="tts-skip-words" placeholder="e.g. spam, http, @">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Test</h2>
+    <div class="row">
+      <input type="text" id="tts-test-text" placeholder="Type a test message...">
+    </div>
+    <button class="btn primary" id="tts-test-btn">Speak Test Message</button>
+    <button class="btn" id="tts-stop-btn" style="margin-left:6px">Stop</button>
+  </div>
+
+  <div class="card">
+    <h2>Chat Log</h2>
+    <div id="tts-chat-log" class="tts-chat-log"></div>
+  </div>
+</section>
+
+<!-- ECONOMY TAB -->
+<section id="tab-economy" class="tab-content">
+  <div class="card">
+    <h2>Viewer Economy</h2>
+    <p class="widget-desc">Viewers earn points from chatting, gifting, following, liking, and sharing. They spend points on commands like !gamble, !duel, !song.</p>
+    <div class="row">
+      <label>Currency Name</label>
+      <input type="text" id="eco-currency-name" value="coins" placeholder="coins">
+    </div>
+    <div class="row">
+      <label>Currency Symbol</label>
+      <input type="text" id="eco-currency-sym" value="🪙" placeholder="🪙">
+    </div>
+    <div class="row">
+      <label>Starting Balance</label>
+      <input type="number" id="eco-starting" value="0" min="0">
+    </div>
+    <h3>Earn Rates</h3>
+    <div class="row"><label>Chat message</label><input type="number" id="eco-rate-chat" value="5" min="0"></div>
+    <div class="row"><label>Like</label><input type="number" id="eco-rate-like" value="2" min="0"></div>
+    <div class="row"><label>Follow</label><input type="number" id="eco-rate-follow" value="50" min="0"></div>
+    <div class="row"><label>Share</label><input type="number" id="eco-rate-share" value="25" min="0"></div>
+    <div class="row"><label>Gift (per diamond)</label><input type="number" id="eco-rate-gift" value="1" min="0"></div>
+    <div class="row"><label>Subscribe</label><input type="number" id="eco-rate-sub" value="200" min="0"></div>
+    <h3>Cooldowns (seconds)</h3>
+    <div class="row"><label>Chat earn cooldown</label><input type="number" id="eco-cd-chat" value="10" min="0"></div>
+    <div class="row"><label>Like earn cooldown</label><input type="number" id="eco-cd-like" value="5" min="0"></div>
+    <p class="widget-desc" style="margin-top:12px">Song request &amp; skip costs are configured in the <strong>Music</strong> tab.</p>
+    <button class="btn primary" id="eco-save">Save Economy Settings</button>
+  </div>
+  <div class="card">
+    <h2>Leaderboard</h2>
+    <div id="eco-leaderboard" class="eco-lb"></div>
+    <button class="btn" id="eco-refresh-lb">Refresh</button>
+  </div>
+  <div class="card">
+    <h2>Custom Commands</h2>
+    <p class="widget-desc">Add custom chat commands. Use {user} for the viewer's name, {points} for balance, {level} for level.</p>
+    <div class="row">
+      <input type="text" id="cmd-name" placeholder="Command name (without !)" style="flex:1">
+      <input type="text" id="cmd-response" placeholder="Response text" style="flex:2">
+      <button class="btn" id="cmd-add">Add</button>
+    </div>
+    <div id="cmd-list" class="cmd-list"></div>
+  </div>
+</section>
+
+<!-- SOUNDS TAB -->
+<section id="tab-sounds" class="tab-content">
+  <div class="card">
+    <h2>Sound Alerts</h2>
+    <p class="widget-desc">Configure sounds for events. Drop .mp3/.wav files in the <code>sounds/</code> folder, then assign them here. Add <code>sound-alerts.html</code> as a 1x1 browser source in OBS to play them.</p>
+    <div class="widget-obs-url">
+      <span class="obs-label">OBS URL:</span>
+      <code>sound-alerts.html</code>
+      <span class="obs-size">1x1 (invisible)</span>
+    </div>
+    <h3>Event Sounds</h3>
+    <div class="row"><label>Gift</label><select id="snd-gift" class="snd-select"></select><label>Min diamonds</label><input type="number" id="snd-gift-min" value="1" min="0" style="width:60px"></div>
+    <div class="row"><label>Follow</label><select id="snd-follow" class="snd-select"></select></div>
+    <div class="row"><label>Subscribe</label><select id="snd-sub" class="snd-select"></select></div>
+    <div class="row"><label>Share</label><select id="snd-share" class="snd-select"></select></div>
+    <div class="row"><label>Like (100+)</label><select id="snd-like" class="snd-select"></select></div>
+    <div class="row"><label>Song Request</label><select id="snd-songreq" class="snd-select"></select></div>
+    <button class="btn primary" id="snd-save">Save Sound Settings</button>
+    <h3>Upload Sounds</h3>
+    <div class="row">
+      <input type="file" id="snd-upload" accept=".mp3,.wav,.ogg,.m4a" multiple style="flex:1">
+      <button class="btn primary" id="snd-upload-btn">Upload</button>
+    </div>
+    <div id="snd-upload-status" class="widget-desc" style="margin-top:4px"></div>
+    <h3>Available Sound Files</h3>
+    <div id="snd-filelist" class="snd-filelist"></div>
+  </div>
+</section>
+
+<!-- SPOTIFY TAB -->
+<section id="tab-spotify" class="tab-content">
+  <div class="card">
+    <h2>Song Requests</h2>
+    <p class="widget-desc">Viewers use <code>!song</code>, <code>!skip</code>, and <code>!np</code> to interact with music. Pick your provider below. Add <code>music-player.html</code> as a 400x120 browser source in OBS.</p>
+    <div class="widget-obs-url">
+      <span class="obs-label">OBS URL:</span>
+      <code>music-player.html</code>
+      <span class="obs-size">400x120</span>
+    </div>
+    <h3>Music Provider</h3>
+    <div class="row">
+      <label>Active Provider</label>
+      <select id="music-provider">
+        <option value="youtube">YouTube (Free)</option>
+        <option value="spotify">Spotify (Premium)</option>
+      </select>
+    </div>
+    <div class="row"><label>!song cost</label><input type="number" id="music-song-cost" value="50" min="0"><span class="widget-desc" style="margin:0 0 0 8px">economy tokens</span></div>
+    <div class="row"><label>!skip cost</label><input type="number" id="music-skip-cost" value="100" min="0"><span class="widget-desc" style="margin:0 0 0 8px">economy tokens</span></div>
+  </div>
+
+  <div class="card">
+    <h2>YouTube (Free)</h2>
+    <p class="widget-desc">Works out of the box. Searches YouTube and plays audio through the music-player widget in OBS. No API key needed.</p>
+    <div id="yt-status" class="tts-status ready">Ready</div>
+    <h3>Test</h3>
+    <div class="row">
+      <input type="text" id="yt-test-query" placeholder="Song name or YouTube link" style="flex:1">
+      <button class="btn" id="yt-test-btn">Queue Song</button>
+    </div>
+    <div id="yt-result" class="widget-desc" style="margin-top:8px"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn" id="music-skip-btn">Skip Current</button>
+      <label>Volume</label>
+      <input type="range" id="music-volume" min="0" max="100" value="50" style="flex:1">
+      <span id="music-vol-val">50%</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Spotify (Optional — Premium)</h2>
+    <p class="widget-desc">If configured, <code>!song</code> uses Spotify instead of YouTube. Requires Spotify Premium + a Developer App.</p>
+    <div id="spotify-status" class="tts-status">Not configured</div>
+    <h3>Setup</h3>
+    <div class="row"><label>Client ID</label><input type="text" id="spot-client-id" placeholder="From developer.spotify.com"></div>
+    <div class="row"><label>Client Secret</label><input type="password" id="spot-client-secret" placeholder="From developer.spotify.com"></div>
+    <p class="widget-desc" style="margin:8px 0">Set the redirect URI in your Spotify app to: <code>http://localhost:8767/callback</code></p>
+    <button class="btn primary" id="spot-save">Save &amp; Connect</button>
+    <button class="btn" id="spot-auth">Authorize Spotify</button>
+    <h3>Test Spotify</h3>
+    <div class="row">
+      <input type="text" id="spot-test-query" placeholder="Song name or Spotify link" style="flex:1">
+      <button class="btn" id="spot-test-btn">Queue Song</button>
+    </div>
+    <div id="spot-result" class="widget-desc" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent Requests</h2>
+    <div id="spot-queue" class="cmd-list"></div>
+  </div>
+</section>
+
+<!-- RULES TAB (Actions & Events) -->
+<section id="tab-rules" class="tab-content">
+  <div class="card">
+    <h2>Actions &amp; Events</h2>
+    <p class="widget-desc">Create rules: when an event happens, trigger actions. Example: "When someone sends a Rose, play a sound and show an alert."</p>
+    <h3>Add Rule</h3>
+    <div class="row"><label>Name</label><input type="text" id="rule-name" placeholder="My Rule"></div>
+    <div class="row">
+      <label>When</label>
+      <select id="rule-event">
+        <option value="gift">Gift</option>
+        <option value="follow">Follow</option>
+        <option value="like">Like</option>
+        <option value="share">Share</option>
+        <option value="chat">Chat message</option>
+        <option value="subscribe">Subscribe</option>
+        <option value="member">Join</option>
+      </select>
+    </div>
+    <div class="row"><label>Gift name filter</label><input type="text" id="rule-filter-gift" placeholder="(any gift)"></div>
+    <div class="row"><label>Min diamonds</label><input type="number" id="rule-filter-diamonds" value="0" min="0"></div>
+    <div class="row"><label>Message contains</label><input type="text" id="rule-filter-msg" placeholder="(any message)"></div>
+    <div class="row"><label>Cooldown (sec)</label><input type="number" id="rule-cooldown" value="0" min="0"></div>
+    <h3>Then do</h3>
+    <div class="row">
+      <label>Action</label>
+      <select id="rule-action-type">
+        <option value="sound">Play sound</option>
+        <option value="alert">Show alert</option>
+        <option value="overlay">Overlay message</option>
+        <option value="tts">TTS message</option>
+        <option value="obsScene">Switch OBS scene</option>
+        <option value="points">Award/deduct points</option>
+        <option value="keystroke">Send keystroke</option>
+      </select>
+    </div>
+    <div class="row"><label>Value</label><input type="text" id="rule-action-value" placeholder="sound.mp3 / scene name / message / keys"></div>
+    <button class="btn primary" id="rule-add">Add Rule</button>
+    <h3>Active Rules</h3>
+    <div id="rules-list" class="cmd-list"></div>
+  </div>
+</section>
+
+<!-- OBS TAB -->
+<section id="tab-obs" class="tab-content">
+  <div class="card">
+    <h2>OBS WebSocket</h2>
+    <p class="widget-desc">Connect to OBS via WebSocket v5 to switch scenes automatically from rules or events.</p>
+    <div id="obs-conn-status" class="tts-status">Not connected</div>
+    <div class="row"><label>Host</label><input type="text" id="obs-host" value="localhost"></div>
+    <div class="row"><label>Port</label><input type="number" id="obs-port" value="4455"></div>
+    <div class="row"><label>Password</label><input type="password" id="obs-password" placeholder="(optional)"></div>
+    <button class="btn primary" id="obs-connect">Connect to OBS</button>
+    <h3>Quick Scene Switch</h3>
+    <div class="row">
+      <input type="text" id="obs-scene-name" placeholder="Scene name" style="flex:1">
+      <button class="btn" id="obs-switch-btn">Switch</button>
+    </div>
+  </div>
+</section>
+
+<!-- GAME CONTROLS TAB -->
+<section id="tab-gamecontrol" class="tab-content">
+  <div class="card">
+    <h2>Game Controls</h2>
+    <p class="widget-desc">Let viewers control games with chat commands. Maps chat messages to keyboard inputs via SendKeys.</p>
+    <div class="row">
+      <label>Enable</label>
+      <label class="tts-toggle">
+        <input type="checkbox" id="gc-enabled">
+        <span class="tts-toggle-slider"></span>
+      </label>
+      <span id="gc-toggle-label">Off</span>
+    </div>
+    <h3>Key Mappings</h3>
+    <p class="widget-desc">Chat command → keyboard key. Use {ENTER}, {TAB}, {SPACE} for special keys.</p>
+    <div class="row">
+      <input type="text" id="gc-cmd" placeholder="!up" style="flex:1">
+      <input type="text" id="gc-key" placeholder="w" style="flex:1">
+      <button class="btn" id="gc-add">Add</button>
+    </div>
+    <div id="gc-mappings" class="cmd-list"></div>
+    <h3>Presets</h3>
+    <div class="btn-row">
+      <button class="btn" onclick="loadGamePreset('wasd')">WASD</button>
+      <button class="btn" onclick="loadGamePreset('arrows')">Arrow Keys</button>
+      <button class="btn" onclick="loadGamePreset('minecraft')">Minecraft</button>
+    </div>
+  </div>
+</section>
+
+<!-- TEST PANEL TAB -->
+<section id="tab-test" class="tab-content">
+  <div class="card">
+    <h2>Gifts</h2>
+    <div class="btn-row">
+      <button class="btn gift" onclick="sendGift('Rose',1,1)">Rose (1)</button>
+      <button class="btn gift" onclick="sendGift('Rose',10,1)">Rose x10</button>
+      <button class="btn gift" onclick="sendGift('Confetti',1,20)">Confetti (20)</button>
+      <button class="btn gift" onclick="sendGift('Doughnut',5,30)">Doughnut x5</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Mega Gifts</h2>
+    <div class="btn-row">
+      <button class="btn moment" onclick="sendGift('Rocket',1,500)">Rocket (500)</button>
+      <button class="btn moment" onclick="sendGift('Galaxy',1,1000)">Galaxy (1000)</button>
+      <button class="btn moment" onclick="sendGift('Interstellar',1,10000)">Interstellar (10K)</button>
+      <button class="btn moment" onclick="sendGift('Lion',1,29999)">Lion (30K)</button>
+      <button class="btn moment" onclick="sendGift('TikTok Universe',1,44999)">Universe (45K)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Social</h2>
+    <div class="btn-row">
+      <button class="btn follow" onclick="sendFollow()">Follow</button>
+      <button class="btn follow" onclick="burst('follow',5)">5 Follows</button>
+      <button class="btn follow" onclick="burst('follow',20)">20 Follows</button>
+      <button class="btn like" onclick="sendLike()">Like</button>
+      <button class="btn like" onclick="burst('like',10)">10 Likes</button>
+      <button class="btn like" onclick="burst('like',50)">50 Likes</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Other</h2>
+    <div class="btn-row">
+      <button class="btn sub" onclick="sendSub()">Subscribe</button>
+      <button class="btn" onclick="sendShare()">Share</button>
+      <button class="btn" onclick="sendJoin()">Join</button>
+      <button class="btn" onclick="sendRoomInfo()">Room Info</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Reset</h2>
+    <div class="btn-row">
+      <button class="btn danger" onclick="sendReset('resetTopGift')">Reset Top Gift</button>
+      <button class="btn danger" onclick="sendReset('resetTopStreak')">Reset Top Streak</button>
+      <button class="btn danger" onclick="sendReset('resetTopGift');sendReset('resetTopStreak')">Reset Both</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Subathon</h2>
+    <div class="btn-row">
+      <button class="btn primary" onclick="wsSend({type:'subathonControl',action:'start',seconds:3600})">Start (1h)</button>
+      <button class="btn" onclick="wsSend({type:'subathonControl',action:'add',seconds:300})">+5 min</button>
+      <button class="btn" onclick="wsSend({type:'subathonControl',action:'pause'})">Pause</button>
+      <button class="btn" onclick="wsSend({type:'subathonControl',action:'resume'})">Resume</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Wheel</h2>
+    <div class="btn-row">
+      <button class="btn primary" onclick="wsSend({type:'wheelSpin'})">Spin!</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Chat Commands</h2>
+    <div class="row">
+      <input type="text" id="test-chat-msg" placeholder="!points or !gamble 100" style="flex:1">
+      <button class="btn" onclick="const m=document.getElementById('test-chat-msg').value;if(m)wsSend({type:'chat',nickname:'TestUser',username:'testuser',message:m})">Send</button>
+    </div>
+  </div>
+  <div id="test-status" class="hint"></div>
+</section>
+
+<!-- HELP TAB -->
+<section id="tab-help" class="tab-content">
+
+  <div class="help-hero">
+    <div class="help-hero-title">TikTok OBS Overlay</div>
+    <div class="help-hero-sub">Free stream widgets for TikTok Live</div>
+  </div>
+
+  <div class="card help-card">
+    <h2>Quick Start</h2>
+    <div class="help-steps">
+      <div class="help-step">
+        <div class="help-step-num">1</div>
+        <div class="help-step-content">
+          <strong>Enter your TikTok username</strong>
+          <p>Go to the <em>Bridge</em> tab, type your TikTok username (without the @), and click <em>Connect to Live</em>. You must be LIVE for the bridge to connect.</p>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-num">2</div>
+        <div class="help-step-content">
+          <strong>Add widgets to OBS</strong>
+          <p>In OBS, add a <em>Browser Source</em>. For the URL, use:<br>
+          <code>http://localhost:8766/alerts-vertical.html</code><br>
+          Set the width and height to the recommended size (shown in the Widgets tab). Click any OBS URL in the Widgets tab to copy it.</p>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-num">3</div>
+        <div class="help-step-content">
+          <strong>Customize your theme</strong>
+          <p>Go to the <em>Theme</em> tab. Pick a preset or customize individual colors and fonts. Click <em>Save Theme</em> — your widgets update automatically.</p>
+        </div>
+      </div>
+      <div class="help-step">
+        <div class="help-step-num">4</div>
+        <div class="help-step-content">
+          <strong>Test before going live</strong>
+          <p>Use the <em>Test Panel</em> tab to send fake gifts, follows, and likes to see your widgets in action before your stream starts.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card help-card">
+    <h2>Widget Guide</h2>
+    <div class="help-widgets">
+      <div class="help-widget-item">
+        <div class="help-widget-name">Stream Alerts</div>
+        <div class="help-widget-file">alerts-vertical.html — 1080x1920</div>
+        <p>Scrolling feed of all stream events: follows, gifts, shares, subscribes, and joins. Each event type has its own color and icon. Events auto-fade after a few seconds.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Moment Notify</div>
+        <div class="help-widget-file">moment-notify-vertical.html — 1080x1920</div>
+        <p>Full-screen alert for high-value gifts. 4 tiers based on diamond value: BIG, MEGA, EPIC, LEGENDARY. Shows the gift image, sender name, and diamond count with animations. Customize thresholds in the Widgets tab.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Likes / Hearts</div>
+        <div class="help-widget-file">likes-vertical.html — 1080x960</div>
+        <p>Floating TikTok-style hearts that spawn when viewers tap the like button. Multicolor with drift animations. Place this on the right side of your stream to match TikTok's native look.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Top Gift</div>
+        <div class="help-widget-file">top-gift.html — 400x300</div>
+        <p>Displays the biggest single gift of the stream. Shows sender name, gift name, and diamond value. Persists across browser refreshes using localStorage.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Top Streak</div>
+        <div class="help-widget-file">top-streak.html — 400x300</div>
+        <p>Tracks the most valuable gift streak (2+ of the same gift in a row). Ranked by total diamond value, not repeat count. Example: 10x Doughnut = 300 diamonds beats 50x Rose = 50 diamonds.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Follower Count</div>
+        <div class="help-widget-file">follower-count.html — 400x400</div>
+        <p>Live follower count that updates from TikTok room info. Large animated number display.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Follow / Sub Goal</div>
+        <div class="help-widget-file">sub-goal-vertical.html — 900x80</div>
+        <p>Animated progress bar for follower or like goals. Glows and shifts color as it fills. Celebration burst when the goal is reached. Set the goal number and label in the Widgets tab.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Gift Counter</div>
+        <div class="help-widget-file">gift-counter.html — 400x200</div>
+        <p>Counts a specific gift toward a goal. Useful for challenges like "50 roses to unlock something."</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card help-card">
+    <h2>OBS Setup Tips</h2>
+    <div class="help-tips">
+      <div class="help-tip">
+        <strong>Use http://localhost URLs</strong>
+        <p>Widgets are served by the bridge at <code>http://localhost:8766/</code>. The bridge must be running for widgets to load. Click any OBS URL in the Widgets tab to copy it.</p>
+      </div>
+      <div class="help-tip">
+        <strong>Transparent backgrounds</strong>
+        <p>All widgets have transparent backgrounds by default. In OBS browser source properties, you don't need to add any custom CSS.</p>
+      </div>
+      <div class="help-tip">
+        <strong>Layering widgets</strong>
+        <p>Add each widget as a separate browser source. Stack them in your scene — alerts and likes on top (full screen), smaller widgets (top gift, follower count) in corners.</p>
+      </div>
+      <div class="help-tip">
+        <strong>Resetting between streams</strong>
+        <p>Use the Test Panel's reset buttons to clear Top Gift and Top Streak data between streams. Or just refresh the browser sources in OBS.</p>
+      </div>
+      <div class="help-tip">
+        <strong>Widget not updating?</strong>
+        <p>Make sure the bridge is running (green "Running" status). Right-click the browser source in OBS and select "Refresh" to reload. Check that your TikTok username is correct and you're currently live.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card help-card">
+    <h2>OBS Docks</h2>
+    <p style="margin-bottom:8px">In OBS go to <strong>View &rarr; Docks &rarr; Custom Browser Docks</strong> and add these URLs:</p>
+    <div class="help-widgets">
+      <div class="help-widget-item">
+        <div class="help-widget-name">Activity Feed</div>
+        <div class="help-widget-file">http://localhost:8766/dock-activity.html</div>
+        <p>Real-time log of gifts, follows, chat, commands, and song requests with category filters.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Song Queue</div>
+        <div class="help-widget-file">http://localhost:8766/dock-queue.html</div>
+        <p>Now playing display, upcoming song queue, skip and volume controls.</p>
+      </div>
+      <div class="help-widget-item">
+        <div class="help-widget-name">Quick Controls</div>
+        <div class="help-widget-file">http://localhost:8766/dock-controls.html</div>
+        <p>Skip song, toggle TTS, fire test alerts, subathon controls, spin wheel, and live stats.</p>
+      </div>
+    </div>
+    <p style="margin-top:8px;color:#a6adc8;font-size:12px">The bridge must be running for docks to connect. They auto-reconnect when the bridge starts.</p>
+  </div>
+
+  <div class="card help-card">
+    <h2>Requirements</h2>
+    <div class="help-tips">
+      <div class="help-tip">
+        <strong>Node.js</strong>
+        <p>Required to run the TikTok bridge. Download from <em>nodejs.org</em> — install the LTS version.</p>
+      </div>
+      <div class="help-tip">
+        <strong>OBS Studio</strong>
+        <p>Any recent version with Browser Source support (built-in on Windows/Mac).</p>
+      </div>
+      <div class="help-tip">
+        <strong>Active TikTok Live</strong>
+        <p>The bridge connects to your live stream — you must be broadcasting for it to work. It reads public data only, no login required.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card help-card">
+    <h2>Troubleshooting</h2>
+    <div class="help-tips">
+      <div class="help-tip">
+        <strong>"Bridge won't connect"</strong>
+        <p>You must be live on TikTok. The bridge reads your public stream — if you're not broadcasting, there's nothing to connect to. Also check that Node.js is installed.</p>
+      </div>
+      <div class="help-tip">
+        <strong>"Gift images not showing"</strong>
+        <p>Not all TikTok gifts have local images cached. The bridge will learn new gift images as they appear on your stream and cache them for future use.</p>
+      </div>
+      <div class="help-tip">
+        <strong>"Widgets are blank in OBS"</strong>
+        <p>Check the browser source URL is a valid file:// path. Make sure the bridge is running. Try right-click → Refresh on the source.</p>
+      </div>
+      <div class="help-tip">
+        <strong>"Theme changes not showing"</strong>
+        <p>After saving theme changes, refresh your OBS browser sources (right-click → Refresh). Changes are written to config.js which widgets load on startup.</p>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>

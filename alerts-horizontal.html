@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JustNothing.co - Stream Alerts (Horizontal)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --neon-glow:rgba(180,77,255,0.6);--bg:#0a0514;
+    --panel-bg:rgba(10,5,20,0.92);--border:rgba(180,77,255,0.5);
+    --text:#e0d0f0;--accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+  }
+  body{width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:'Rajdhani',sans-serif;color:var(--text)}
+
+  /* ─── SCREEN SHAKE WRAPPER ─── */
+  #shake-wrapper{position:absolute;inset:0}
+
+  /* ─── TIER 1 FULLSCREEN OVERLAY ─── */
+  #t1-overlay{
+    position:fixed;inset:0;z-index:200;pointer-events:none;
+    opacity:0;transition:opacity 0.15s;
+    background:radial-gradient(ellipse at center,rgba(10,5,20,0.7) 0%,rgba(10,5,20,0.85) 100%);
+  }
+  #t1-overlay.active{opacity:1}
+
+  #t1-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #t1-shockwave{
+    position:absolute;top:50%;left:50%;
+    width:0;height:0;border-radius:50%;
+    border:3px solid var(--neon-bright);
+    transform:translate(-50%,-50%);
+    pointer-events:none;opacity:0;
+    box-shadow:0 0 30px var(--neon),0 0 60px var(--accent),inset 0 0 30px var(--neon);
+  }
+  #t1-shockwave.fire{
+    animation:shockwave 1s cubic-bezier(0.25,0.46,0.45,0.94) forwards;
+  }
+
+  #t1-content{
+    position:absolute;top:60px;left:50%;transform:translateX(-50%);
+    width:900px;text-align:center;z-index:5;
+    opacity:0;
+  }
+  #t1-content.active{animation:t1-content-in 0.6s 0.2s cubic-bezier(0.16,1,0.3,1) forwards}
+
+  #t1-icon{
+    font-size:64px;margin-bottom:8px;
+    display:inline-block;
+    animation:none;
+  }
+  #t1-icon.pop{animation:icon-mega-pop 0.7s 0.3s cubic-bezier(0.34,1.56,0.64,1) both}
+
+  #t1-label{
+    font-family:'Orbitron',sans-serif;font-weight:700;font-size:14px;
+    letter-spacing:6px;text-transform:uppercase;
+    margin-bottom:6px;
+  }
+
+  #t1-username{
+    font-family:'Orbitron',sans-serif;font-weight:900;font-size:52px;
+    color:#fff;line-height:1.1;
+    text-shadow:0 0 20px var(--neon),0 0 40px var(--neon-glow),0 0 80px rgba(180,77,255,0.3);
+    position:relative;
+  }
+
+  /* chromatic aberration layers */
+  .glitch-text{position:relative;display:inline-block}
+  .glitch-text::before,.glitch-text::after{
+    content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;
+    pointer-events:none;
+  }
+  .glitch-text.active::before{
+    color:var(--accent);z-index:-1;
+    animation:glitch-r 0.5s 0.3s steps(2) 3;
+    clip-path:polygon(0 0,100% 0,100% 45%,0 45%);
+  }
+  .glitch-text.active::after{
+    color:var(--green);z-index:-1;
+    animation:glitch-l 0.5s 0.35s steps(2) 3;
+    clip-path:polygon(0 55%,100% 55%,100% 100%,0 100%);
+  }
+
+  #t1-detail{
+    font-family:'Rajdhani',sans-serif;font-weight:600;font-size:26px;
+    margin-top:8px;opacity:0;
+    animation:none;
+  }
+  #t1-detail.active{animation:text-slide-in 0.4s 0.5s cubic-bezier(0.16,1,0.3,1) forwards}
+
+  #t1-mono{
+    font-family:'Share Tech Mono',monospace;font-size:13px;
+    color:var(--neon-dim);letter-spacing:2px;margin-top:6px;opacity:0;
+  }
+  #t1-mono.active{animation:text-slide-in 0.3s 0.7s ease forwards}
+
+  /* scan line */
+  #t1-scanline{
+    position:absolute;top:-4px;left:0;width:100%;height:4px;
+    background:linear-gradient(90deg,transparent 10%,var(--neon-bright),var(--accent),var(--neon-bright),transparent 90%);
+    opacity:0;pointer-events:none;z-index:10;
+    box-shadow:0 0 20px var(--neon),0 0 40px var(--accent);
+  }
+  #t1-scanline.fire{animation:scanline-sweep 1.2s 0.2s ease-in-out forwards}
+
+  /* electric arcs - decorative corner borders */
+  .arc{position:absolute;pointer-events:none;z-index:4;opacity:0}
+  .arc.active{animation:arc-flash 0.8s 0.1s ease-out forwards}
+  .arc-tl{top:40px;left:calc(50% - 480px);width:80px;height:80px;border-left:2px solid var(--neon-bright);border-top:2px solid var(--neon-bright);
+    box-shadow:-2px -2px 15px var(--neon),inset 2px 2px 15px rgba(180,77,255,0.1)}
+  .arc-tr{top:40px;right:calc(50% - 480px);width:80px;height:80px;border-right:2px solid var(--neon-bright);border-top:2px solid var(--neon-bright);
+    box-shadow:2px -2px 15px var(--neon)}
+  .arc-bl{top:280px;left:calc(50% - 480px);width:80px;height:80px;border-left:2px solid var(--accent);border-bottom:2px solid var(--accent);
+    box-shadow:-2px 2px 15px var(--accent)}
+  .arc-br{top:280px;right:calc(50% - 480px);width:80px;height:80px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);
+    box-shadow:2px 2px 15px var(--accent)}
+
+  /* ─── TIER 2 STANDARD ALERTS ─── */
+  #t2-container{
+    position:absolute;top:80px;left:50%;transform:translateX(-50%);
+    width:700px;pointer-events:none;z-index:100;
+  }
+
+  .t2-alert{
+    position:relative;
+    background:var(--panel-bg);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:22px 28px;
+    margin-bottom:12px;
+    overflow:hidden;
+    opacity:0;transform:translateY(-40px) scale(0.92);
+    animation:t2-in 0.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    box-shadow:0 0 30px rgba(180,77,255,0.15),0 8px 32px rgba(0,0,0,0.6);
+    backdrop-filter:blur(8px);
+  }
+  .t2-alert.exit{animation:t2-out 0.4s cubic-bezier(0.5,0,0.75,0) forwards}
+
+  /* sweep line */
+  .t2-alert::before{
+    content:'';position:absolute;top:0;left:-100%;
+    width:100%;height:2px;
+    background:linear-gradient(90deg,transparent,var(--neon-bright),var(--accent),transparent);
+    animation:sweep 1.2s 0.2s ease-out forwards;
+  }
+
+  /* inner glow */
+  .t2-alert::after{
+    content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;
+    box-shadow:inset 0 0 50px rgba(180,77,255,0.04);
+  }
+
+  /* corner brackets */
+  .bracket{position:absolute;width:16px;height:16px;border-color:var(--neon);border-style:solid;
+    filter:drop-shadow(0 0 4px var(--neon))}
+  .bracket.tl{top:-1px;left:-1px;border-width:2px 0 0 2px}
+  .bracket.tr{top:-1px;right:-1px;border-width:2px 2px 0 0}
+  .bracket.bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+  .bracket.br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+
+  .t2-inner{display:flex;align-items:center;gap:18px;position:relative;z-index:2}
+
+  .t2-icon{
+    width:54px;height:54px;border-radius:10px;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+    font-size:26px;border:1px solid rgba(255,255,255,0.1);
+    opacity:0;animation:icon-pop 0.4s 0.15s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .t2-icon.follow{background:linear-gradient(135deg,var(--neon),var(--neon-dim))}
+  .t2-icon.sub{background:linear-gradient(135deg,var(--accent),#cc22aa)}
+  .t2-icon.gift{background:linear-gradient(135deg,var(--gold),#cc9900)}
+  .t2-icon.raid{background:linear-gradient(135deg,var(--green),#22cc88)}
+  .t2-icon.bits{background:linear-gradient(135deg,#ff6644,#cc3311)}
+  .t2-icon.tip{background:linear-gradient(135deg,var(--gold),var(--accent))}
+
+  .t2-content{flex:1;min-width:0}
+
+  .t2-label{
+    font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;
+    letter-spacing:3px;text-transform:uppercase;
+    opacity:0;animation:text-glitch-in 0.35s 0.25s forwards;
+  }
+  .t2-label.follow{color:var(--neon-bright)}
+  .t2-label.sub{color:var(--accent)}
+  .t2-label.gift{color:var(--gold)}
+  .t2-label.raid{color:var(--green)}
+  .t2-label.bits{color:#ff6644}
+  .t2-label.tip{color:var(--gold)}
+
+  .t2-msg{
+    font-family:'Rajdhani',sans-serif;font-weight:600;font-size:22px;
+    line-height:1.2;opacity:0;
+    animation:text-slide-in 0.4s 0.3s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+
+  .t2-user{
+    font-family:'Orbitron',sans-serif;font-weight:900;color:#fff;
+    text-shadow:0 0 10px var(--neon-glow);
+  }
+
+  .t2-detail{
+    font-family:'Share Tech Mono',monospace;font-size:12px;
+    color:var(--neon-dim);letter-spacing:1px;margin-top:2px;
+    opacity:0;animation:text-slide-in 0.4s 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+
+  /* t2 particles */
+  .t2-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+  .t2-particle{
+    position:absolute;border-radius:50%;opacity:0;
+    animation:particle-fly 1s ease-out forwards;
+  }
+
+  /* ─── KEYFRAMES ─── */
+  @keyframes t2-in{
+    0%{opacity:0;transform:translateY(-40px) scale(0.92)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes t2-out{
+    0%{opacity:1;transform:translateY(0) scale(1)}
+    100%{opacity:0;transform:translateY(-25px) scale(0.92)}
+  }
+  @keyframes sweep{0%{left:-100%}100%{left:200%}}
+  @keyframes icon-pop{
+    0%{transform:scale(0);opacity:0}
+    100%{transform:scale(1);opacity:1}
+  }
+  @keyframes icon-mega-pop{
+    0%{transform:scale(0) rotate(-10deg);opacity:0}
+    50%{transform:scale(1.4) rotate(5deg);opacity:1}
+    100%{transform:scale(1) rotate(0);opacity:1}
+  }
+  @keyframes text-glitch-in{
+    0%{opacity:0;transform:translateX(-10px);filter:blur(4px)}
+    40%{opacity:1;transform:translateX(4px);filter:blur(0)}
+    60%{transform:translateX(-2px)}
+    100%{opacity:1;transform:translateX(0)}
+  }
+  @keyframes text-slide-in{
+    0%{opacity:0;transform:translateX(-15px)}
+    100%{opacity:1;transform:translateX(0)}
+  }
+  @keyframes t1-content-in{
+    0%{opacity:0;transform:translateX(-50%) scale(0.85)}
+    100%{opacity:1;transform:translateX(-50%) scale(1)}
+  }
+  @keyframes particle-fly{
+    0%{opacity:1;transform:translate(0,0) scale(1)}
+    100%{opacity:0;transform:translate(var(--px),var(--py)) scale(0)}
+  }
+  @keyframes shockwave{
+    0%{width:0;height:0;opacity:0.9;border-width:3px}
+    100%{width:900px;height:900px;opacity:0;border-width:1px}
+  }
+  @keyframes scanline-sweep{
+    0%{top:-4px;opacity:0}
+    10%{opacity:1}
+    90%{opacity:0.8}
+    100%{top:calc(100% + 4px);opacity:0}
+  }
+  @keyframes arc-flash{
+    0%{opacity:0;filter:brightness(3)}
+    30%{opacity:1;filter:brightness(2)}
+    100%{opacity:0.7;filter:brightness(1)}
+  }
+  @keyframes glitch-r{
+    0%{transform:translate(0)}
+    25%{transform:translate(4px,-2px)}
+    50%{transform:translate(-3px,1px)}
+    75%{transform:translate(2px,2px)}
+    100%{transform:translate(0)}
+  }
+  @keyframes glitch-l{
+    0%{transform:translate(0)}
+    25%{transform:translate(-4px,2px)}
+    50%{transform:translate(3px,-1px)}
+    75%{transform:translate(-2px,-2px)}
+    100%{transform:translate(0)}
+  }
+  @keyframes border-pulse{
+    0%{border-color:var(--border)}
+    50%{border-color:var(--neon-bright);box-shadow:0 0 40px var(--neon-glow)}
+    100%{border-color:var(--border)}
+  }
+</style>
+</head>
+<body>
+<div id="shake-wrapper">
+  <!-- Tier 1 fullscreen overlay -->
+  <div id="t1-overlay">
+    <div id="t1-particles"></div>
+    <div id="t1-shockwave"></div>
+    <div id="t1-scanline"></div>
+    <div class="arc arc-tl" id="arc-tl"></div>
+    <div class="arc arc-tr" id="arc-tr"></div>
+    <div class="arc arc-bl" id="arc-bl"></div>
+    <div class="arc arc-br" id="arc-br"></div>
+    <div id="t1-content">
+      <div id="t1-icon"></div>
+      <div id="t1-label"></div>
+      <div id="t1-username" class="glitch-text" data-text=""></div>
+      <div id="t1-detail"></div>
+      <div id="t1-mono"></div>
+    </div>
+  </div>
+
+  <!-- Tier 2 standard alerts -->
+  <div id="t2-container"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   JustNothing.co - Premium Twitch Alert Overlay
+   StreamElements + Demo Mode | 1920x1080 Horizontal
+   ═══════════════════════════════════════════════════════ */
+
+const DEMO = new URLSearchParams(window.location.search).get('demo') === 'true';
+const t2Container = document.getElementById('t2-container');
+const t1Overlay = document.getElementById('t1-overlay');
+const shakeWrapper = document.getElementById('shake-wrapper');
+
+const PALETTE = ['#b44dff','#d580ff','#ff44cc','#ffffff','#7b2fba','#44ffaa'];
+
+// ─── ALERT CONFIG ───
+const TYPES = {
+  follow: {icon:'\u{1F5A4}',label:'NEW FOLLOWER',css:'follow',color:'var(--neon-bright)'},
+  sub:    {icon:'⭐',label:'NEW SUBSCRIBER',css:'sub',color:'var(--accent)'},
+  gift:   {icon:'🎁',label:'GIFT SUBS',css:'gift',color:'var(--gold)'},
+  bits:   {icon:'💎',label:'BITS CHEERED',css:'bits',color:'#ff6644'},
+  raid:   {icon:'⚔️',label:'INCOMING RAID',css:'raid',color:'var(--green)'},
+  tip:    {icon:'💰',label:'DONATION',css:'tip',color:'var(--gold)'},
+};
+
+// ─── TIER LOGIC ───
+function isTier1(type, data) {
+  if (type === 'raid') return true;
+  if (type === 'gift' && data.amount >= 10) return true;
+  if (type === 'tip' && data.amount >= 25) return true;
+  if (type === 'bits' && data.amount >= 1000) return true;
+  return false;
+}
+
+// ─── PARTICLE SYSTEM ───
+function spawnParticles(container, count, spread, colors) {
+  colors = colors || PALETTE;
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 't2-particle';
+    const sz = Math.random() * 5 + 2;
+    p.style.cssText = `
+      width:${sz}px;height:${sz}px;
+      left:${Math.random()*100}%;top:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-delay:${Math.random()*0.4}s;
+      animation-duration:${0.8+Math.random()*0.6}s;
+      --px:${(Math.random()-0.5)*spread}px;
+      --py:${(Math.random()-0.5)*spread}px;
+    `;
+    container.appendChild(p);
+  }
+}
+
+// ─── SCREEN SHAKE ───
+function screenShake(duration) {
+  const start = performance.now();
+  const intensity = 6;
+  (function frame() {
+    const elapsed = performance.now() - start;
+    if (elapsed > duration) {
+      shakeWrapper.style.transform = '';
+      return;
+    }
+    const decay = 1 - elapsed / duration;
+    const x = (Math.random() - 0.5) * 2 * intensity * decay;
+    const y = (Math.random() - 0.5) * 2 * intensity * decay;
+    shakeWrapper.style.transform = `translate(${x}px,${y}px)`;
+    requestAnimationFrame(frame);
+  })();
+}
+
+// ─── TIER 1: FULL-SCREEN TAKEOVER ───
+let t1Busy = false;
+const t1Queue = [];
+
+function fireT1(type, username, detail, mono) {
+  if (t1Busy) { t1Queue.push([type, username, detail, mono]); return; }
+  t1Busy = true;
+  const cfg = TYPES[type];
+  const overlay = t1Overlay;
+  const content = document.getElementById('t1-content');
+  const icon = document.getElementById('t1-icon');
+  const label = document.getElementById('t1-label');
+  const uname = document.getElementById('t1-username');
+  const det = document.getElementById('t1-detail');
+  const monoEl = document.getElementById('t1-mono');
+  const particles = document.getElementById('t1-particles');
+  const shockwave = document.getElementById('t1-shockwave');
+  const scanline = document.getElementById('t1-scanline');
+
+  // reset
+  particles.innerHTML = '';
+  shockwave.className = '';
+  scanline.className = '';
+  icon.className = '';
+  content.className = '';
+  uname.className = 'glitch-text';
+  det.className = '';
+  monoEl.className = '';
+  ['arc-tl','arc-tr','arc-bl','arc-br'].forEach(id => document.getElementById(id).className = 'arc arc-'+id.split('-')[1]);
+
+  // populate
+  icon.textContent = cfg.icon;
+  label.textContent = cfg.label;
+  label.style.color = cfg.color;
+  uname.textContent = username;
+  uname.setAttribute('data-text', username);
+  det.textContent = detail || '';
+  det.style.color = cfg.color;
+  monoEl.textContent = mono || '';
+
+  // fire everything
+  requestAnimationFrame(() => {
+    overlay.classList.add('active');
+    content.classList.add('active');
+    icon.classList.add('pop');
+    uname.classList.add('active');
+    det.classList.add('active');
+    monoEl.classList.add('active');
+    shockwave.classList.add('fire');
+    scanline.classList.add('fire');
+    ['arc-tl','arc-tr','arc-bl','arc-br'].forEach(id => document.getElementById(id).classList.add('active'));
+
+    // particles - 60 of them, big spread
+    spawnParticles(particles, 60, 500, PALETTE);
+
+    // screen shake
+    screenShake(600);
+  });
+
+  // dismiss
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    content.classList.remove('active');
+    setTimeout(() => {
+      t1Busy = false;
+      if (t1Queue.length) fireT1(...t1Queue.shift());
+    }, 400);
+  }, 4500);
+}
+
+// ─── TIER 2: STANDARD ALERT ───
+function fireT2(type, username, detail, mono) {
+  const cfg = TYPES[type];
+  const el = document.createElement('div');
+  el.className = 't2-alert';
+  el.innerHTML = `
+    <div class="bracket tl"></div><div class="bracket tr"></div>
+    <div class="bracket bl"></div><div class="bracket br"></div>
+    <div class="t2-particles"></div>
+    <div class="t2-inner">
+      <div class="t2-icon ${cfg.css}">${cfg.icon}</div>
+      <div class="t2-content">
+        <div class="t2-label ${cfg.css}">${cfg.label}</div>
+        <div class="t2-msg"><span class="t2-user">${username}</span> ${detail||''}</div>
+        ${mono ? `<div class="t2-detail">${mono}</div>` : ''}
+      </div>
+    </div>
+  `;
+  t2Container.appendChild(el);
+
+  setTimeout(() => spawnParticles(el.querySelector('.t2-particles'), 15, 200), 150);
+
+  setTimeout(() => {
+    el.classList.add('exit');
+    setTimeout(() => el.remove(), 500);
+  }, 3500);
+}
+
+// ─── DISPATCH ───
+function showAlert(type, username, detail, mono, amount) {
+  amount = amount || 0;
+  if (isTier1(type, {amount})) {
+    fireT1(type, username, detail, mono);
+  } else {
+    fireT2(type, username, detail, mono);
+  }
+}
+
+// ─── STREAMELEMENTS INTEGRATION ───
+window.addEventListener('onEventReceived', function(obj) {
+  if (!obj.detail.event) return;
+  const data = obj.detail.event;
+  const listener = obj.detail.listener.split('-')[0];
+
+  switch(listener) {
+    case 'follower':
+      showAlert('follow', data.name, 'just followed!', null, 0);
+      break;
+    case 'subscriber':
+      if (data.gifted) {
+        const ct = data.amount || 1;
+        showAlert('gift', data.sender || data.name, `gifted ${ct} sub${ct>1?'s':''}!`,
+          ct >= 10 ? 'MASSIVE GIFT' : null, ct);
+      } else {
+        const months = data.amount || 1;
+        showAlert('sub', data.name, `subscribed${months>1?' for '+months+' months':''}!`,
+          months >= 12 ? months + ' MONTH STREAK' : null, months);
+      }
+      break;
+    case 'tip':
+      showAlert('tip', data.name, `donated $${parseFloat(data.amount).toFixed(2)}!`,
+        data.message || null, parseFloat(data.amount));
+      break;
+    case 'cheer':
+      showAlert('bits', data.name, `cheered ${data.amount} bits!`,
+        data.message || null, parseInt(data.amount));
+      break;
+    case 'raid':
+      showAlert('raid', data.name, `raided with ${data.amount} viewers!`,
+        'BRACE FOR IMPACT', parseInt(data.amount));
+      break;
+  }
+});
+
+// ─── DEMO MODE ───
+if (DEMO) {
+  const demoAlerts = [
+    ['follow','NightOwl_Dev','just followed!',null,0],
+    ['sub','CyberPunk2099','subscribed for 6 months!','6 MONTH STREAK',6],
+    ['bits','xXDarkSlayerXx','cheered 250 bits!',null,250],
+    ['tip','PixelQueen','donated $10.00!','Love the stream!',10],
+    ['gift','GenerousGamer','gifted 3 subs!',null,3],
+    ['raid','StreamerLegend','raided with 342 viewers!','BRACE FOR IMPACT',342],
+    ['follow','GearHead_Mike','just followed!',null,0],
+    ['gift','WhaleWatcher','gifted 25 subs!','MASSIVE GIFT',25],
+    ['bits','BitBoss9000','cheered 5000 bits!','GET REKT',5000],
+    ['tip','Anonymous','donated $50.00!','Keep up the grind!',50],
+    ['sub','DarkMatter_X','just subscribed!',null,1],
+    ['follow','CosmicRay_','just followed!',null,0],
+  ];
+
+  let di = 0;
+  function demoLoop() {
+    const [type, user, detail, mono, amount] = demoAlerts[di % demoAlerts.length];
+    showAlert(type, user, detail, mono, amount);
+    di++;
+    setTimeout(demoLoop, 5000 + Math.random() * 2000);
+  }
+  setTimeout(demoLoop, 1500);
+}
+</script>
+</body>
+</html>

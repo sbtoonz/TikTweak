@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Widget Test Panel</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;background:#1a1a2e;color:#e0e0e0;padding:24px;max-width:700px}
+  h1{font-size:20px;margin-bottom:16px;color:#d580ff}
+  .section{background:#252545;border-radius:8px;padding:16px;margin-bottom:12px}
+  .section h2{font-size:14px;color:#aaa;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+  button{
+    padding:8px 16px;border:1px solid #555;border-radius:6px;
+    background:#333;color:#fff;cursor:pointer;font-size:13px;margin:3px;
+    transition:background 0.15s;
+  }
+  button:hover{background:#555}
+  button.gift{border-color:#ffd700;color:#ffd700}
+  button.follow{border-color:#a855f7;color:#a855f7}
+  button.like{border-color:#fe2c55;color:#fe2c55}
+  button.moment{border-color:#ff6eb4;color:#ff6eb4}
+  button.sub{border-color:#22c55e;color:#22c55e}
+  #status{font-size:12px;color:#666;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h1>Widget Test Panel</h1>
+<div id="status">Connecting...</div>
+
+<div class="section">
+  <h2>Gifts</h2>
+  <button class="gift" onclick="sendGift('Rose',1,1)">Rose (1💎)</button>
+  <button class="gift" onclick="sendGift('Rose',10,1)">Rose x10</button>
+  <button class="gift" onclick="sendGift('Confetti',1,20)">Confetti (20💎)</button>
+  <button class="gift" onclick="sendGift('Doughnut',1,30)">Doughnut (30💎)</button>
+  <button class="gift" onclick="sendGift('Rose',50,1)">Rose x50 Streak</button>
+  <button class="gift" onclick="sendGift('Doughnut',5,30)">Doughnut x5 (150💎)</button>
+</div>
+
+<div class="section">
+  <h2>Mega Gifts (triggers moment overlay)</h2>
+  <button class="moment" onclick="sendGift('Interstellar',1,10000)">MEGA — Interstellar (10000💎)</button>
+  <button class="moment" onclick="sendGift('Lion',1,29999)">EPIC — Lion (29999💎)</button>
+  <button class="moment" onclick="sendGift('TikTok Universe',1,44999)">LEGENDARY — Universe (44999💎)</button>
+  <button class="moment" onclick="sendGift('Galaxy',1,1000)">Galaxy (1000💎)</button>
+  <button class="moment" onclick="sendGift('Rocket',1,500)">BIG — Rocket (500💎)</button>
+</div>
+
+<div class="section">
+  <h2>Follows</h2>
+  <button class="follow" onclick="sendFollow()">Random Follow</button>
+  <button class="follow" onclick="burst('follow',5)">5 Follows</button>
+  <button class="follow" onclick="burst('follow',20)">20 Follows</button>
+</div>
+
+<div class="section">
+  <h2>Likes</h2>
+  <button class="like" onclick="sendLike()">Random Like</button>
+  <button class="like" onclick="burst('like',10)">10 Likes</button>
+  <button class="like" onclick="burst('like',50)">50 Likes</button>
+</div>
+
+<div class="section">
+  <h2>Other</h2>
+  <button class="sub" onclick="sendSub()">Subscribe</button>
+  <button onclick="sendShare()">Share</button>
+  <button onclick="sendJoin()">Join</button>
+  <button onclick="sendRoomInfo()">Room Info</button>
+</div>
+
+<div class="section">
+  <h2>Debug Log</h2>
+  <div id="debug" style="font-family:monospace;font-size:11px;color:#888;max-height:200px;overflow-y:auto;white-space:pre-wrap"></div>
+</div>
+
+<div class="section">
+  <h2>Reset (new stream)</h2>
+  <button style="border-color:#f44;color:#f44" onclick="send({type:'resetTopGift'})">Reset Top Gift</button>
+  <button style="border-color:#f44;color:#f44" onclick="send({type:'resetTopStreak'})">Reset Top Streak</button>
+  <button style="border-color:#f44;color:#f44" onclick="send({type:'resetTopGift'});send({type:'resetTopStreak'})">Reset Both</button>
+</div>
+
+<script>
+let ws;
+let giftCache = {};
+const names = ['CyberWolf','NeonGhost','PixelQueen','ShadowFox','StarDust','MoonRider','VoidWalker','ZeroKing','NightOwl','BlazeDemon'];
+const rName = () => names[Math.floor(Math.random()*names.length)];
+
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+  ws.onopen = () => document.getElementById('status').textContent = 'Connected to bridge';
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'giftList') {
+        giftCache = msg.gifts || {};
+        const count = Object.keys(giftCache).length;
+        document.getElementById('status').textContent = `Connected — ${count} gift images loaded`;
+        const sample = ['rose','galaxy','lion','rocket','tiktok universe','confetti','doughnut','interstellar'];
+        const found = sample.filter(k => giftCache[k]);
+        document.getElementById('debug').textContent = `[INIT] giftList: ${count} gifts | test keys found: ${found.join(', ') || 'NONE'}\n` + (document.getElementById('debug').textContent || '');
+      }
+    } catch(_) {}
+  };
+  ws.onclose = () => { document.getElementById('status').textContent = 'Disconnected — retrying...'; setTimeout(connect, 3000); };
+  ws.onerror = () => ws.close();
+}
+connect();
+
+function send(obj) { if (ws?.readyState === 1) ws.send(JSON.stringify(obj)); }
+
+function findGiftImage(name) {
+  const key = name.toLowerCase();
+  if (giftCache[key]) return giftCache[key].image;
+  const match = Object.keys(giftCache).find(k => k.includes(key) || key.includes(k));
+  return match ? giftCache[match].image : '';
+}
+
+function log(msg) {
+  const el = document.getElementById('debug');
+  el.textContent = msg + '\n' + el.textContent;
+}
+
+function sendGift(name, repeat, diamonds) {
+  const user = rName();
+  const img = findGiftImage(name);
+  const total = diamonds * repeat;
+  log(`[GIFT] ${name} → img: ${img ? img : '❌ NO IMAGE'} | cache keys: ${Object.keys(giftCache).length} | diamonds: ${total}`);
+  if (!img) log(`  ⚠ findGiftImage('${name}') failed. key='${name.toLowerCase()}', exact match: ${!!giftCache[name.toLowerCase()]}`);
+  send({ type:'gift', nickname:user, username:user.toLowerCase(), giftName:name, repeatCount:repeat, diamondCount:total, giftPictureUrl:img });
+}
+
+function sendFollow() { const n=rName(); send({type:'follow',nickname:n,username:n.toLowerCase()}); }
+function sendLike() { const n=rName(); send({type:'like',nickname:n,username:n.toLowerCase(),count:Math.ceil(Math.random()*10)}); }
+function sendSub() { const n=rName(); send({type:'subscribe',nickname:n,username:n.toLowerCase()}); }
+function sendShare() { const n=rName(); send({type:'share',nickname:n,username:n.toLowerCase()}); }
+function sendJoin() { const n=rName(); send({type:'member',nickname:n,username:n.toLowerCase()}); }
+function sendRoomInfo() {
+  send({type:'roomInfo',nickname:'TestStreamer',username:'teststreamer',followerCount:12345,avatarUrl:'',viewers:42,title:'Testing widgets'});
+}
+
+function burst(type, count) {
+  for (let i = 0; i < count; i++) setTimeout(() => { if (type==='like') sendLike(); else sendFollow(); }, i * 100);
+}
+</script>
+</body>
+</html>

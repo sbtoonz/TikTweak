@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JustNothing.co - Stream Alerts Vertical</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --neon:#666;--neon-bright:#aaa;--neon-dim:#444;
+    --accent:#888;--gold:#ffd700;--green:#44ffaa;
+    --bg:#1a1a1a;--text:#e0e0e0;
+    --font-heading:'Orbitron',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  body{width:1080px;height:1920px;overflow:hidden;background:transparent;font-family:var(--font-body);color:var(--text)}
+
+  /* ── SHAKE WRAPPER ── */
+  #shake-wrap{position:absolute;inset:0}
+
+  /* ── FULLSCREEN OVERLAY ── */
+  #fs-overlay{
+    position:fixed;inset:0;background:rgba(26,26,26,0.7);
+    opacity:0;pointer-events:none;z-index:50;
+    transition:opacity 0.3s;
+  }
+  #fs-overlay.active{opacity:1}
+
+  /* ── TIER 1 — FULLSCREEN TAKEOVER ── */
+  #tier1{
+    position:absolute;top:40px;left:0;width:100%;
+    display:flex;flex-direction:column;align-items:center;
+    pointer-events:none;z-index:200;
+  }
+  .t1-alert{
+    position:relative;width:920px;padding:48px 40px;
+    text-align:center;opacity:0;
+    transform:scale(0.3);
+  }
+  .t1-alert.enter{animation:t1In .6s cubic-bezier(.16,1,.3,1) forwards}
+  .t1-alert.exit{animation:t1Out .5s cubic-bezier(.5,0,.75,0) forwards}
+
+  /* electric border */
+  .t1-alert::before,.t1-alert::after{
+    content:'';position:absolute;inset:-2px;border-radius:12px;
+    pointer-events:none;
+  }
+  .t1-alert::before{
+    border:2px solid var(--neon);
+    box-shadow:0 0 30px rgba(255,255,255,0.4),inset 0 0 30px rgba(255,255,255,0.1);
+    animation:borderPulse 1s ease-in-out infinite alternate;
+  }
+  .t1-alert::after{
+    background:linear-gradient(135deg,rgba(255,255,255,0.15),rgba(255,255,255,0.1),rgba(255,255,255,0.15));
+    border-radius:12px;z-index:-1;
+  }
+
+  .t1-icon{
+    font-size:72px;display:inline-block;
+    animation:iconBoom .5s .1s cubic-bezier(.34,1.56,.64,1) both;
+    filter:drop-shadow(0 0 20px rgba(255,255,255,0.8));
+  }
+
+  .t1-label{
+    font-family:var(--font-heading);font-weight:700;font-size:14px;
+    letter-spacing:6px;text-transform:uppercase;
+    margin:12px 0 4px;opacity:0;
+    animation:fadeUp .3s .25s forwards;
+  }
+
+  /* glitch username */
+  .t1-user{
+    font-family:var(--font-heading);font-weight:900;font-size:42px;
+    color:#fff;position:relative;display:inline-block;
+    animation:fadeUp .4s .3s forwards;opacity:0;
+  }
+  .t1-user::before,.t1-user::after{
+    content:attr(data-text);position:absolute;top:0;left:0;width:100%;height:100%;
+  }
+  .t1-user::before{
+    color:var(--accent);clip-path:polygon(0 0,100% 0,100% 33%,0 33%);
+    animation:glitch1 .15s infinite linear alternate-reverse;
+  }
+  .t1-user::after{
+    color:#888;clip-path:polygon(0 66%,100% 66%,100% 100%,0 100%);
+    animation:glitch2 .15s infinite linear alternate-reverse;
+  }
+
+  .t1-msg{
+    font-family:var(--font-body);font-weight:600;font-size:22px;
+    color:var(--text);opacity:0;margin-top:4px;
+    animation:fadeUp .4s .45s forwards;
+  }
+
+  /* scan line */
+  .scan-line{
+    position:absolute;top:0;left:0;width:100%;height:4px;
+    background:linear-gradient(90deg,transparent,var(--neon-bright),var(--accent),transparent);
+    opacity:0;animation:scanSweep 1s .2s ease-out forwards;
+    box-shadow:0 0 20px var(--neon-bright);
+  }
+
+  /* corner brackets */
+  .bracket{position:absolute;width:24px;height:24px;border-color:var(--neon-bright);border-style:solid;z-index:5}
+  .bracket.tl{top:-1px;left:-1px;border-width:3px 0 0 3px}
+  .bracket.tr{top:-1px;right:-1px;border-width:3px 3px 0 0}
+  .bracket.bl{bottom:-1px;left:-1px;border-width:0 0 3px 3px}
+  .bracket.br{bottom:-1px;right:-1px;border-width:0 3px 3px 0}
+
+  /* shockwave ring */
+  .shockwave{
+    position:absolute;top:50%;left:50%;
+    width:40px;height:40px;border-radius:50%;
+    border:3px solid var(--neon-bright);
+    transform:translate(-50%,-50%) scale(0);
+    opacity:1;pointer-events:none;
+    animation:shockwave .8s .15s ease-out forwards;
+  }
+  .shockwave.delay2{animation-delay:.35s;border-color:var(--accent)}
+
+  /* gold mode overrides for mega gifts */
+  .t1-alert.gold .bracket{border-color:var(--gold)}
+  .t1-alert.gold::before{border-color:var(--gold);box-shadow:0 0 30px rgba(255,215,0,0.4),inset 0 0 30px rgba(255,215,0,0.1)}
+  .t1-alert.gold .shockwave{border-color:var(--gold)}
+  .t1-alert.gold .t1-user::before{color:var(--gold)}
+  .t1-alert.gold .t1-user::after{color:#ffaa00}
+
+  /* ── TIER 2 — MEDIUM (follows) ── */
+  #tier2{
+    position:absolute;top:40px;left:0;width:100%;
+    display:flex;flex-direction:column;align-items:center;
+    pointer-events:none;z-index:150;
+  }
+  .t2-alert{
+    position:relative;width:700px;padding:28px 36px;
+    background:rgba(26,26,26,0.92);
+    border:1px solid rgba(255,255,255,0.5);border-radius:8px;
+    text-align:center;opacity:0;
+    transform:translateX(-120%) scale(0.95);
+    box-shadow:0 0 40px rgba(255,255,255,0.15),0 8px 32px rgba(0,0,0,0.5);
+    overflow:hidden;
+  }
+  .t2-alert.enter{animation:t2In .5s cubic-bezier(.16,1,.3,1) forwards}
+  .t2-alert.exit{animation:t2Out .4s ease-in forwards}
+
+  /* neon trail on slide-in */
+  .t2-alert::before{
+    content:'';position:absolute;top:0;left:0;width:100%;height:100%;
+    background:linear-gradient(90deg,rgba(255,255,255,0.3),transparent 60%);
+    opacity:0;animation:trailFade .6s .1s forwards;
+  }
+
+  .t2-icon{font-size:36px;display:inline-block;filter:drop-shadow(0 0 10px var(--neon))}
+  .t2-label{
+    font-family:var(--font-heading);font-weight:700;font-size:11px;
+    letter-spacing:5px;text-transform:uppercase;color:var(--neon-bright);
+    margin:8px 0 2px;
+  }
+  .t2-user{
+    font-family:var(--font-heading);font-weight:900;font-size:28px;
+    color:#fff;position:relative;display:inline-block;
+    text-shadow:0 0 12px rgba(255,255,255,0.6);
+  }
+  .t2-user::before,.t2-user::after{
+    content:attr(data-text);position:absolute;top:0;left:0;
+  }
+  .t2-user::before{color:var(--accent);clip-path:polygon(0 0,100% 0,100% 40%,0 40%);animation:glitch1 .2s infinite linear alternate-reverse}
+  .t2-user::after{color:#888;clip-path:polygon(0 60%,100% 60%,100% 100%,0 100%);animation:glitch2 .2s infinite linear alternate-reverse}
+
+  .t2-msg{font-family:var(--font-body);font-weight:500;font-size:18px;color:var(--text);opacity:0.8;margin-top:2px}
+
+  .t2-bracket{position:absolute;width:16px;height:16px;border-color:var(--neon);border-style:solid}
+  .t2-bracket.tl{top:-1px;left:-1px;border-width:2px 0 0 2px}
+  .t2-bracket.tr{top:-1px;right:-1px;border-width:2px 2px 0 0}
+  .t2-bracket.bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+  .t2-bracket.br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+
+  /* ── TIER 3 — TOASTS ── */
+  #toast-zone{
+    position:absolute;top:200px;left:50%;transform:translateX(-50%);
+    width:700px;pointer-events:none;z-index:100;
+    display:flex;flex-direction:column;align-items:center;gap:8px;
+  }
+  .toast{
+    background:rgba(26,26,26,0.88);
+    border:1px solid rgba(255,255,255,0.25);
+    border-radius:24px;padding:10px 22px;
+    display:inline-flex;align-items:center;gap:10px;
+    opacity:0;transform:translateY(-15px) scale(0.95);
+    animation:toastIn .35s cubic-bezier(.16,1,.3,1) forwards;
+    box-shadow:0 0 16px rgba(255,255,255,0.12),0 4px 16px rgba(0,0,0,0.4);
+    max-width:100%;
+  }
+  .toast.exit{animation:toastOut .3s ease-in forwards}
+  .toast-icon{font-size:18px;flex-shrink:0}
+  .toast-text{font-family:var(--font-body);font-weight:600;font-size:16px;white-space:nowrap}
+  .toast-user{color:var(--neon-bright);font-weight:700}
+
+  /* ── PARTICLE LAYER ── */
+  #particles{position:fixed;inset:0;pointer-events:none;z-index:180;overflow:hidden}
+  .p{
+    position:absolute;border-radius:50%;
+    opacity:0;will-change:transform,opacity;
+  }
+
+  /* ── KEYFRAMES ── */
+  @keyframes t1In{
+    0%{opacity:0;transform:scale(0.3)}
+    60%{opacity:1;transform:scale(1.05)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  @keyframes t1Out{
+    0%{opacity:1;transform:scale(1)}
+    100%{opacity:0;transform:scale(0.7) translateY(-30px)}
+  }
+  @keyframes t2In{
+    0%{opacity:0;transform:translateX(-120%) scale(0.95)}
+    100%{opacity:1;transform:translateX(0) scale(1)}
+  }
+  @keyframes t2Out{
+    0%{opacity:1;transform:translateX(0)}
+    100%{opacity:0;transform:translateX(120%)}
+  }
+  @keyframes toastIn{
+    0%{opacity:0;transform:translateY(-15px) scale(0.95)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes toastOut{
+    0%{opacity:1;transform:translateY(0)}
+    100%{opacity:0;transform:translateY(-12px) scale(0.9)}
+  }
+  @keyframes iconBoom{
+    0%{transform:scale(0) rotate(-20deg);opacity:0}
+    50%{transform:scale(1.4) rotate(5deg);opacity:1}
+    100%{transform:scale(1) rotate(0);opacity:1}
+  }
+  @keyframes fadeUp{
+    0%{opacity:0;transform:translateY(12px)}
+    100%{opacity:1;transform:translateY(0)}
+  }
+  @keyframes glitch1{
+    0%{transform:translate(-3px,-1px)}
+    25%{transform:translate(2px,1px)}
+    50%{transform:translate(-1px,2px)}
+    75%{transform:translate(3px,-2px)}
+    100%{transform:translate(-2px,1px)}
+  }
+  @keyframes glitch2{
+    0%{transform:translate(2px,1px)}
+    25%{transform:translate(-3px,-1px)}
+    50%{transform:translate(1px,-2px)}
+    75%{transform:translate(-2px,2px)}
+    100%{transform:translate(3px,-1px)}
+  }
+  @keyframes shockwave{
+    0%{transform:translate(-50%,-50%) scale(0);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(18);opacity:0}
+  }
+  @keyframes scanSweep{
+    0%{top:0;opacity:0.9}
+    100%{top:100%;opacity:0}
+  }
+  @keyframes borderPulse{
+    0%{box-shadow:0 0 20px rgba(255,255,255,0.3),inset 0 0 20px rgba(255,255,255,0.05)}
+    100%{box-shadow:0 0 50px rgba(255,255,255,0.6),inset 0 0 40px rgba(255,255,255,0.15)}
+  }
+  @keyframes trailFade{
+    0%{opacity:0.8}
+    100%{opacity:0}
+  }
+  @keyframes particleFly{
+    0%{opacity:1;transform:translate(0,0) scale(1)}
+    100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}
+  }
+</style>
+</head>
+<body>
+<div id="fs-overlay"></div>
+<div id="shake-wrap">
+  <div id="particles"></div>
+  <div id="tier1"></div>
+  <div id="tier2"></div>
+  <div id="toast-zone"></div>
+</div>
+
+<script>
+const _cfg = (window.OVERLAY_CONFIG?.widgets?.alertColors) || {};
+const ALERT_COLORS = {
+  gift: _cfg.gift || '#ffd700',
+  follow: _cfg.follow || '#b44dff',
+  sub: _cfg.sub || '#44ffaa',
+  misc: _cfg.misc || '#888888',
+};
+
+const tier1El = document.getElementById('tier1');
+const tier2El = document.getElementById('tier2');
+const toastZone = document.getElementById('toast-zone');
+const particleLayer = document.getElementById('particles');
+const fsOverlay = document.getElementById('fs-overlay');
+const shakeWrap = document.getElementById('shake-wrap');
+
+const MAX_TOASTS = 6;
+const TOAST_DUR = 2500;
+
+// ── PARTICLES ──
+function spawnParticles(count, colors, originX, originY, spread) {
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'p';
+    const size = 3 + Math.random() * 6;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = spread * (0.4 + Math.random() * 0.6);
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist;
+    const dur = 0.6 + Math.random() * 0.6;
+    const delay = Math.random() * 0.25;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    el.style.cssText = `
+      left:${originX}px;top:${originY}px;width:${size}px;height:${size}px;
+      background:${color};
+      box-shadow:0 0 ${size*2}px ${color};
+      --dx:${dx}px;--dy:${dy}px;
+      animation:particleFly ${dur}s ${delay}s ease-out forwards;
+    `;
+    frag.appendChild(el);
+    setTimeout(() => el.remove(), (dur + delay) * 1000 + 100);
+  }
+  particleLayer.appendChild(frag);
+}
+
+// ── SCREEN SHAKE ──
+function screenShake(intensity, duration) {
+  const start = performance.now();
+  function frame(now) {
+    const elapsed = now - start;
+    if (elapsed > duration) { shakeWrap.style.transform = ''; return; }
+    const decay = 1 - elapsed / duration;
+    const x = (Math.random() - 0.5) * intensity * decay * 2;
+    const y = (Math.random() - 0.5) * intensity * decay * 2;
+    shakeWrap.style.transform = `translate(${x}px,${y}px)`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ── TIER 1 — FULLSCREEN TAKEOVER ──
+let t1Active = false;
+const t1Queue = [];
+
+function showTier1(icon, label, labelColor, username, message, isMega) {
+  if (t1Active) { t1Queue.push(arguments); return; }
+  t1Active = true;
+
+  const colors = isMega
+    ? ['#ffd700','#ffaa00','#fff','#ccc','#666']
+    : ['#666','#aaa','#888','#fff','#444'];
+  const particleCount = isMega ? 80 : 40;
+  const dur = isMega ? 5500 : 4500;
+
+  // overlay
+  fsOverlay.classList.add('active');
+
+  const el = document.createElement('div');
+  el.className = 't1-alert' + (isMega ? ' gold' : '');
+  el.innerHTML = `
+    <div class="bracket tl"></div><div class="bracket tr"></div>
+    <div class="bracket bl"></div><div class="bracket br"></div>
+    <div class="shockwave"></div>
+    ${isMega ? '<div class="shockwave delay2"></div>' : ''}
+    <div class="scan-line"></div>
+    <div class="t1-icon">${icon}</div>
+    <div class="t1-label" style="color:${labelColor}">${label}</div>
+    <div class="t1-user" data-text="${username}">${username}</div>
+    <div class="t1-msg">${message}</div>
+  `;
+  tier1El.appendChild(el);
+
+  // trigger enter
+  requestAnimationFrame(() => el.classList.add('enter'));
+
+  // particles from center of screen
+  setTimeout(() => spawnParticles(particleCount, colors, 540, 300, 500), 100);
+  if (isMega) setTimeout(() => spawnParticles(40, colors, 540, 300, 600), 350);
+
+  // shake
+  screenShake(isMega ? 12 : 7, isMega ? 600 : 400);
+
+  // exit
+  setTimeout(() => {
+    el.classList.remove('enter');
+    el.classList.add('exit');
+    fsOverlay.classList.remove('active');
+    setTimeout(() => {
+      el.remove();
+      t1Active = false;
+      if (t1Queue.length) showTier1(...t1Queue.shift());
+    }, 500);
+  }, dur);
+}
+
+// ── TIER 2 — MEDIUM ALERTS ──
+let t2Active = false;
+const t2Queue = [];
+
+function showTier2(icon, label, labelColor, username, message) {
+  if (t2Active) { t2Queue.push(arguments); return; }
+  t2Active = true;
+
+  const el = document.createElement('div');
+  el.className = 't2-alert';
+  el.innerHTML = `
+    <div class="t2-bracket tl"></div><div class="t2-bracket tr"></div>
+    <div class="t2-bracket bl"></div><div class="t2-bracket br"></div>
+    <div class="t2-icon">${icon}</div>
+    <div class="t2-label" style="color:${labelColor}">${label}</div>
+    <div class="t2-user" data-text="${username}">${username}</div>
+    <div class="t2-msg">${message}</div>
+  `;
+  tier2El.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('enter'));
+
+  // particles (smaller burst, from left-center)
+  setTimeout(() => spawnParticles(15, ['#666','#aaa','#fff'], 540, 80, 200), 200);
+
+  setTimeout(() => {
+    el.classList.remove('enter');
+    el.classList.add('exit');
+    setTimeout(() => {
+      el.remove();
+      t2Active = false;
+      if (t2Queue.length) showTier2(...t2Queue.shift());
+    }, 400);
+  }, 3000);
+}
+
+// ── TIER 3 — TOASTS ──
+function showToast(icon, text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-text">${text}</span>`;
+  // newest on top
+  toastZone.prepend(el);
+
+  // trim excess
+  while (toastZone.children.length > MAX_TOASTS) {
+    toastZone.lastChild.remove();
+  }
+
+  setTimeout(() => {
+    el.classList.add('exit');
+    setTimeout(() => el.remove(), 300);
+  }, TOAST_DUR);
+}
+
+// ── LIKE BATCHING ──
+let likeBatch = { count: 0, names: new Set(), timer: null };
+const LIKE_BATCH_WINDOW = 1500;
+
+function queueLike(name) {
+  likeBatch.count++;
+  likeBatch.names.add(name);
+  if (likeBatch.timer) clearTimeout(likeBatch.timer);
+  likeBatch.timer = setTimeout(flushLikes, LIKE_BATCH_WINDOW);
+}
+
+function flushLikes() {
+  if (likeBatch.count === 0) return;
+  const n = likeBatch.names.size;
+  const text = n === 1
+    ? `<span class="toast-user">${[...likeBatch.names][0]}</span> liked`
+    : `<span class="toast-user">${n} people</span> liked`;
+  showToast('❤️', text);
+  likeBatch = { count: 0, names: new Set(), timer: null };
+}
+
+// ── GIFT IMAGE CACHE ──
+let giftImageMap = {};
+
+function resolveGiftImg(data) {
+  if (data.giftPictureUrl) return data.giftPictureUrl;
+  const key = (data.giftName || '').toLowerCase();
+  if (giftImageMap[key]) return giftImageMap[key];
+  const match = Object.keys(giftImageMap).find(k => k.includes(key) || key.includes(k));
+  return match ? giftImageMap[match] : '';
+}
+
+// ── DEDUP ──
+const seenGifts = new Set();
+function giftKey(d) { return `${d.nickname||d.username}_${d.giftName}_${d.repeatCount}_${d.diamondCount}`; }
+
+// ── WEBSOCKET ──
+let ws, reconnectTimer;
+
+function connect() {
+  ws = new WebSocket('ws://localhost:8765');
+
+  ws.onopen = () => console.log('[WS] Connected');
+
+  ws.onmessage = (e) => {
+    let data;
+    try { data = JSON.parse(e.data); } catch { return; }
+
+    if (data.type === 'giftList') {
+      const g = data.gifts || {};
+      for (const k in g) { if (g[k].image) giftImageMap[k] = g[k].image; }
+      console.log('[ALERTS] Loaded', Object.keys(giftImageMap).length, 'gift images');
+      return;
+    }
+
+    const name = data.nickname || data.username || '???';
+
+    switch (data.type) {
+      case 'gift': {
+        const dk = giftKey(data);
+        if (seenGifts.has(dk)) return;
+        seenGifts.add(dk);
+        setTimeout(() => seenGifts.delete(dk), 5000);
+
+        const dc = data.diamondCount || 0;
+        const mega = dc >= 500;
+        const qty = data.repeatCount > 1 ? `${data.repeatCount}x ` : '';
+        const diamonds = dc ? ` (${dc.toLocaleString()} 💎)` : '';
+        const imgSize = dc >= 10000 ? 120 : dc >= 1000 ? 96 : 72;
+        const imgUrl = resolveGiftImg(data);
+        const giftIcon = imgUrl
+          ? `<img src="${imgUrl}" style="width:${imgSize}px;height:${imgSize}px;object-fit:contain" onerror="this.outerHTML='🎁'">`
+          : '🎁';
+        const label = dc >= 10000 ? 'LEGENDARY GIFT' : dc >= 5000 ? 'EPIC GIFT' : dc >= 1000 ? 'MEGA GIFT' : dc >= 500 ? 'BIG GIFT' : 'GIFT RECEIVED';
+        showTier1(giftIcon, label, ALERT_COLORS.gift, name, `${qty}${data.giftName}${diamonds}`, mega);
+        break;
+      }
+      case 'subscribe':
+        showTier1('⭐', 'NEW SUBSCRIBER', ALERT_COLORS.sub, name, 'just subscribed!', false);
+        break;
+      case 'follow':
+        showTier2('💜', 'NEW FOLLOWER', ALERT_COLORS.follow, name, 'just followed!');
+        break;
+      case 'member':
+        showToast('🔌', `<span class="toast-user">${name}</span> joined`);
+        break;
+      case 'like':
+        queueLike(name);
+        break;
+      case 'share':
+        showToast('🔁', `<span class="toast-user">${name}</span> shared the stream`);
+        break;
+      case 'viewerCount':
+        break; // available for a viewer counter widget
+    }
+  };
+
+  ws.onclose = () => {
+    console.log('[WS] Disconnected, reconnecting in 5s');
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(connect, 5000);
+  };
+  ws.onerror = () => ws.close();
+}
+
+connect();
+</script>
+</body>
+</html>

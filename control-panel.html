@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JustNothing.co - Stream Control Panel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:#0a0514;color:#e0d0f0;font-family:'Rajdhani',sans-serif;
+    min-height:100vh;padding:30px;
+  }
+  h1{
+    font-family:'Orbitron',sans-serif;font-size:24px;
+    background:linear-gradient(90deg,#d580ff,#ff44cc);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    margin-bottom:8px;
+  }
+  .subtitle{font-size:13px;color:#7b2fba;letter-spacing:3px;margin-bottom:30px}
+  .status{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 16px;border-radius:20px;font-size:14px;font-weight:600;
+    margin-bottom:24px;
+  }
+  .status.connected{background:rgba(68,255,170,0.15);color:#44ffaa;border:1px solid rgba(68,255,170,0.3)}
+  .status.disconnected{background:rgba(255,68,100,0.15);color:#ff4466;border:1px solid rgba(255,68,100,0.3)}
+  .dot{width:8px;height:8px;border-radius:50%;animation:blink 1.5s infinite}
+  .connected .dot{background:#44ffaa}
+  .disconnected .dot{background:#ff4466}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .section{
+    background:rgba(15,8,30,0.8);border:1px solid rgba(180,77,255,0.3);
+    border-radius:8px;padding:20px;margin-bottom:20px;
+  }
+  .section-title{
+    font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;
+    letter-spacing:3px;color:#b44dff;margin-bottom:14px;
+  }
+  label{font-size:14px;font-weight:600;color:#d580ff;display:block;margin-bottom:6px}
+  input[type="text"],select{
+    width:100%;padding:10px 14px;background:rgba(10,5,20,0.9);
+    border:1px solid rgba(180,77,255,0.4);border-radius:6px;
+    color:#e0d0f0;font-family:'Rajdhani',sans-serif;font-size:16px;
+    outline:none;transition:border-color 0.2s;
+  }
+  input:focus,select:focus{border-color:#d580ff}
+  .row{display:flex;gap:10px;align-items:end;margin-bottom:12px}
+  .row>*{flex:1}
+  button{
+    padding:10px 20px;border:none;border-radius:6px;
+    font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;
+    cursor:pointer;transition:all 0.2s;letter-spacing:1px;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#b44dff,#ff44cc);color:#fff;
+    box-shadow:0 4px 15px rgba(180,77,255,0.3);
+  }
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(180,77,255,0.4)}
+  .btn-quick{
+    background:rgba(180,77,255,0.15);color:#d580ff;
+    border:1px solid rgba(180,77,255,0.3);padding:8px 14px;font-size:13px;
+  }
+  .btn-quick:hover{background:rgba(180,77,255,0.25)}
+  .btn-quick.active{background:rgba(180,77,255,0.35);border-color:#d580ff}
+  .quick-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .btn-test{
+    background:rgba(255,68,204,0.15);color:#ff44cc;
+    border:1px solid rgba(255,68,204,0.3);
+  }
+  .btn-test:hover{background:rgba(255,68,204,0.25)}
+  .log{
+    margin-top:12px;padding:10px;background:rgba(0,0,0,0.3);
+    border-radius:4px;font-family:monospace;font-size:12px;
+    color:#7b2fba;max-height:120px;overflow-y:auto;
+  }
+  .log div{padding:2px 0;border-bottom:1px solid rgba(180,77,255,0.1)}
+  .log .sent{color:#44ffaa}
+</style>
+</head>
+<body>
+
+<h1>STREAM CONTROL PANEL</h1>
+<div class="subtitle">JUSTNOTHING.CO7</div>
+<div class="status disconnected" id="status">
+  <div class="dot"></div>
+  <span id="status-text">Disconnected</span>
+</div>
+
+<!-- NOW PLAYING -->
+<div class="section">
+  <div class="section-title">NOW PLAYING</div>
+  <div class="row">
+    <div>
+      <label>Game / Song Title</label>
+      <input type="text" id="np-title" placeholder="War Dogs" />
+    </div>
+    <div style="flex:0.6">
+      <label>Type</label>
+      <select id="np-type">
+        <option value="game">Game</option>
+        <option value="music">Music</option>
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div>
+      <label>Artist (music only)</label>
+      <input type="text" id="np-artist" placeholder="Artist name" />
+    </div>
+    <div style="flex:0.4">
+      <button class="btn-primary" onclick="sendNowPlaying()">UPDATE</button>
+    </div>
+  </div>
+  <div class="quick-grid">
+    <button class="btn-quick" onclick="quickGame('Fortnite')">Fortnite</button>
+    <button class="btn-quick" onclick="quickGame('War Dogs')">War Dogs</button>
+    <button class="btn-quick" onclick="quickGame('Apex Legends')">Apex</button>
+    <button class="btn-quick" onclick="quickGame('Valorant')">Valorant</button>
+    <button class="btn-quick" onclick="quickGame('Call of Duty')">CoD</button>
+    <button class="btn-quick" onclick="quickGame('Minecraft')">Minecraft</button>
+    <button class="btn-quick" onclick="quickGame('GTA V')">GTA V</button>
+    <button class="btn-quick" onclick="quickGame('Just Chatting')">Just Chatting</button>
+  </div>
+</div>
+
+<!-- TEST EFFECTS -->
+<div class="section">
+  <div class="section-title">TEST EFFECTS</div>
+  <div class="quick-grid">
+    <button class="btn-test" onclick="testEvent('follow')">Test Follow</button>
+    <button class="btn-test" onclick="testEvent('subscribe')">Test Subscribe</button>
+    <button class="btn-test" onclick="testEvent('gift')">Test Gift</button>
+    <button class="btn-test" onclick="testEvent('megagift')">Test MEGA Gift</button>
+    <button class="btn-test" onclick="testEvent('like')">Test Likes</button>
+    <button class="btn-test" onclick="testEvent('member')">Test Join</button>
+    <button class="btn-test" onclick="testEvent('share')">Test Share</button>
+    <button class="btn-test" onclick="testEvent('chat')">Test Chat</button>
+    <button class="btn-test" onclick="testEvent('clip')">Test Clip</button>
+  </div>
+</div>
+
+<!-- FOLLOWER GOAL -->
+<div class="section">
+  <div class="section-title">FOLLOWER GOAL</div>
+  <div class="row">
+    <div>
+      <label>Current</label>
+      <input type="text" id="goal-current" placeholder="0" />
+    </div>
+    <div>
+      <label>Goal</label>
+      <input type="text" id="goal-target" placeholder="100" />
+    </div>
+    <div style="flex:0.4">
+      <button class="btn-primary" onclick="sendGoal()">SET</button>
+    </div>
+  </div>
+</div>
+
+<div class="log" id="log"></div>
+
+<script>
+const WS_URL = 'ws://localhost:8765';
+let ws;
+const log = document.getElementById('log');
+const statusEl = document.getElementById('status');
+const statusText = document.getElementById('status-text');
+
+function connect() {
+  ws = new WebSocket(WS_URL);
+  ws.onopen = () => {
+    statusEl.className = 'status connected';
+    statusText.textContent = 'Connected to bridge';
+    addLog('Connected to ws://localhost:8765');
+  };
+  ws.onclose = () => {
+    statusEl.className = 'status disconnected';
+    statusText.textContent = 'Disconnected';
+    setTimeout(connect, 3000);
+  };
+  ws.onerror = () => ws.close();
+  ws.onmessage = (e) => {
+    try {
+      const d = JSON.parse(e.data);
+      if (d.type !== 'viewerCount') addLog(`Event: ${d.type} — ${d.nickname || d.username || d.title || ''}`);
+    } catch(_){}
+  };
+}
+connect();
+
+function send(data) {
+  if (ws?.readyState === 1) {
+    ws.send(JSON.stringify(data));
+    addLog(`Sent: ${data.type}`, true);
+  } else {
+    addLog('Not connected!');
+  }
+}
+
+function addLog(msg, sent) {
+  const d = document.createElement('div');
+  if (sent) d.className = 'sent';
+  const t = new Date().toLocaleTimeString();
+  d.textContent = `[${t}] ${msg}`;
+  log.prepend(d);
+  while (log.children.length > 50) log.lastChild.remove();
+}
+
+function sendNowPlaying() {
+  send({
+    type: 'nowplaying',
+    title: document.getElementById('np-title').value || 'Unknown',
+    artist: document.getElementById('np-artist').value || '',
+    gameType: document.getElementById('np-type').value,
+  });
+}
+
+function quickGame(name) {
+  document.getElementById('np-title').value = name;
+  document.getElementById('np-type').value = 'game';
+  document.getElementById('np-artist').value = '';
+  sendNowPlaying();
+}
+
+function sendGoal() {
+  const ch = new BroadcastChannel('sub-goal');
+  ch.postMessage({
+    current: parseInt(document.getElementById('goal-current').value) || 0,
+    goal: parseInt(document.getElementById('goal-target').value) || 100,
+  });
+  ch.close();
+  addLog('Goal updated via BroadcastChannel', true);
+}
+
+function testEvent(type) {
+  const events = {
+    follow:    { type:'follow', username:'TestViewer', nickname:'TestViewer' },
+    subscribe: { type:'subscribe', username:'CyberPunk99', nickname:'CyberPunk99' },
+    gift:      { type:'gift', username:'GiftKing', nickname:'GiftKing', giftName:'Rose', repeatCount:1, diamondCount:10 },
+    megagift:  { type:'gift', username:'DiamondWhale', nickname:'DiamondWhale', giftName:'Universe', repeatCount:1, diamondCount:500 },
+    like:      { type:'like', username:'HeartFan', nickname:'HeartFan', count:15 },
+    member:    { type:'member', username:'NewViewer2024', nickname:'NewViewer2024' },
+    share:     { type:'share', username:'ShareBro', nickname:'ShareBro' },
+    chat:      { type:'chat', username:'ChatterBox', nickname:'ChatterBox', message:'This stream is insane!! 🔥🔥🔥' },
+    clip:      { type:'clip', username:'ClipMaster', nickname:'ClipMaster' },
+  };
+  send(events[type]);
+}
+
+document.getElementById('np-title').addEventListener('keydown', e => { if(e.key==='Enter') sendNowPlaying() });
+</script>
+</body>
+</html>

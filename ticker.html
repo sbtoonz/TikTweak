@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Event Ticker - JustNothing.co</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --neon:#666;--neon-bright:#aaa;--neon-dim:#444;
+    --accent:#888;--gold:#ffd700;--green:#44ffaa;
+    --bg:#1a1a1a;--text:#e0e0e0;
+  }
+  body{width:1920px;height:60px;overflow:hidden;background:transparent;font-family:'Rajdhani',sans-serif;color:var(--text)}
+
+  .bar{
+    position:absolute;inset:0;
+    background:rgba(26,26,26,0.92);
+    border-top:2px solid var(--neon);
+    border-bottom:2px solid var(--neon);
+    box-shadow:0 -4px 15px rgba(255,255,255,0.15),0 4px 15px rgba(255,255,255,0.15);
+    overflow:hidden;
+  }
+  .bar::after{
+    content:'';position:absolute;inset:0;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);
+    pointer-events:none;z-index:3;
+  }
+  .bar::before{
+    content:'';position:absolute;top:-2px;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--neon-bright) 30%,var(--neon) 50%,var(--neon-bright) 70%,transparent);
+    animation:shimmer 3s ease-in-out infinite;z-index:4;
+  }
+  @keyframes shimmer{0%,100%{opacity:0.5}50%{opacity:1}}
+
+  .track{
+    position:absolute;top:0;left:0;height:100%;
+    display:flex;align-items:center;white-space:nowrap;
+    will-change:transform;z-index:2;
+  }
+  .item{
+    display:inline-flex;align-items:center;padding:0 8px;
+    font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:600;
+    letter-spacing:0.5px;flex-shrink:0;
+  }
+  .item .ic{margin-right:6px;font-size:16px}
+  .sep{
+    display:inline-flex;align-items:center;padding:0 14px;
+    color:var(--neon);font-size:10px;
+    text-shadow:0 0 6px rgba(255,255,255,0.6);flex-shrink:0;
+  }
+  .brand{
+    font-family:'Orbitron',sans-serif;font-size:14px;font-weight:700;
+    color:var(--neon-bright);text-shadow:0 0 8px rgba(255,255,255,0.6);
+    letter-spacing:3px;
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="track" id="t"></div>
+</div>
+<script>
+const SPEED = 80;
+const VIEWPORT = 1920;
+const track = document.getElementById('t');
+const evCfg = {
+  member:    {ic:'🔌',c:'#aaa',     fn:(n)=>`${n} joined`},
+  gift:      {ic:'🎁',c:'#ffd700',  fn:(n,e)=>`${n} sent ${e.giftName||'a gift'}!`},
+  follow:    {ic:'👤',c:'#aaa',     fn:(n)=>`${n} followed`},
+  like:      {ic:'❤️',c:'#ccc',    fn:(n,e)=>`${e.count||''} likes`},
+  share:     {ic:'🔗',c:'#888',    fn:(n)=>`${n} shared`},
+  subscribe: {ic:'⭐',c:'#ffd700',  fn:(n)=>`${n} subscribed!`},
+  chat:      {ic:'💬',c:'#e0e0e0',  fn:(n,e)=>`${n}: ${(e.message||'').slice(0,40)}`},
+};
+
+const queue = [];
+let items = [];
+
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+function mkSep(){
+  const s=document.createElement('span');
+  s.className='sep';s.textContent='•';return s;
+}
+function mkBrand(){
+  const s=document.createElement('span');
+  s.className='item brand';s.textContent='JustNothing.co';return s;
+}
+function mkEvent(ev){
+  const cfg=evCfg[ev.type];
+  if(!cfg)return null;
+  const name=ev.nickname||ev.username||'';
+  const s=document.createElement('span');
+  s.className='item';
+  s.innerHTML=`<span class="ic">${cfg.ic}</span><span style="color:${cfg.c}">${esc(cfg.fn(name,ev))}</span>`;
+  return s;
+}
+
+// Build initial content: fill at least 2x viewport
+function buildTrack(){
+  track.innerHTML='';
+  // Seed with brand + any queued events
+  const nodes=[];
+  nodes.push(mkBrand());
+  if(queue.length===0){
+    for(let i=0;i<6;i++){nodes.push(mkSep());nodes.push(mkBrand())}
+  } else {
+    while(queue.length){
+      const el=mkEvent(queue.shift());
+      if(el){nodes.push(mkSep());nodes.push(el)}
+    }
+    nodes.push(mkSep());nodes.push(mkBrand());
+  }
+  // Append once
+  const frag=document.createDocumentFragment();
+  nodes.forEach(n=>frag.appendChild(n));
+  track.appendChild(frag);
+  // Clone until we have 2x viewport width
+  ensureWidth();
+}
+
+function ensureWidth(){
+  let safety=0;
+  while(track.scrollWidth < VIEWPORT*3 && safety<20){
+    const children=Array.from(track.children);
+    const frag=document.createDocumentFragment();
+    children.forEach(c=>frag.appendChild(c.cloneNode(true)));
+    track.appendChild(frag);
+    safety++;
+  }
+}
+
+function addLiveEvent(ev){
+  const el=mkEvent(ev);
+  if(!el)return;
+  track.appendChild(mkSep());
+  track.appendChild(el);
+  // Keep width sufficient
+  if(track.scrollWidth - Math.abs(scrollX) < VIEWPORT*2){
+    ensureWidth();
+  }
+}
+
+// WebSocket
+let ws;
+function connect(){
+  ws=new WebSocket('ws://localhost:8765');
+  ws.onmessage=e=>{
+    try{
+      const ev=JSON.parse(e.data);
+      if(ev.type==='viewerCount')return;
+      addLiveEvent(ev);
+    }catch(_){}
+  };
+  ws.onclose=()=>setTimeout(connect,5000);
+  ws.onerror=()=>ws.close();
+}
+connect();
+
+// Scroll
+let scrollX=VIEWPORT;
+let lastT=0;
+
+function frame(ts){
+  const dt=lastT?(ts-lastT)/1000:0;
+  lastT=ts;
+  scrollX-=SPEED*dt;
+
+  // Recycle: when we've scrolled past half the content, remove first half and adjust offset
+  const tw=track.scrollWidth;
+  const halfW=tw/2;
+  if(-scrollX>halfW && track.children.length>10){
+    const kids=Array.from(track.children);
+    const half=Math.floor(kids.length/2);
+    let removed=0;
+    for(let i=0;i<half;i++){removed+=kids[i].offsetWidth;kids[i].remove()}
+    scrollX+=removed;
+    // Ensure enough width for seamless loop
+    if(track.scrollWidth-Math.abs(scrollX)<VIEWPORT*2)ensureWidth();
+  }
+
+  track.style.transform=`translateX(${scrollX}px)`;
+  requestAnimationFrame(frame);
+}
+
+buildTrack();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

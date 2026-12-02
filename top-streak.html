@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=400, height=300">
+<title>Top Streak</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+  :root{
+    --neon:#b44dff;--neon-bright:#d580ff;--neon-dim:#7b2fba;
+    --accent:#ff44cc;--gold:#ffd700;--green:#44ffaa;
+    --text:#e0d0f0;--bg:#0a0514;
+    --font-heading:'Bungee',sans-serif;
+    --font-body:'Rajdhani',sans-serif;
+    --font-mono:'Share Tech Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:400px;height:300px;overflow:hidden;background:transparent;font-family:sans-serif;display:flex;align-items:center;justify-content:center}
+
+  .widget{
+    display:flex;flex-direction:column;align-items:center;
+    gap:4px;padding:16px;
+  }
+
+  .title{
+    font-family:var(--font-heading);font-size:24px;
+    letter-spacing:4px;text-transform:uppercase;
+    color:#fff;
+    text-shadow:3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  }
+
+  .gift-img{
+    width:120px;height:120px;object-fit:contain;
+    filter:drop-shadow(0 4px 16px rgba(0,0,0,0.6));
+    margin:6px 0;
+  }
+  .gift-emoji{
+    font-size:90px;line-height:120px;
+    filter:drop-shadow(0 4px 16px rgba(0,0,0,0.6));
+    margin:6px 0;
+  }
+
+  .username{
+    font-family:var(--font-heading);font-size:32px;
+    color:var(--green);
+    text-shadow:3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    max-width:390px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    text-align:center;
+  }
+
+  .streak-count{
+    font-family:var(--font-heading);font-size:24px;
+    color:var(--accent);
+    text-shadow:3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    letter-spacing:2px;
+  }
+
+  .empty{
+    font-family:var(--font-mono);font-size:14px;
+    color:rgba(255,255,255,0.3);letter-spacing:2px;margin-top:40px;
+  }
+
+  @keyframes pop-in{
+    0%{opacity:0;transform:scale(0.5)}
+    60%{transform:scale(1.1)}
+    100%{opacity:1;transform:scale(1)}
+  }
+  .pop{animation:pop-in 0.4s cubic-bezier(.34,1.56,.64,1)}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div id="content"><div class="empty">WAITING FOR STREAKS...</div></div>
+</div>
+
+<script>
+const STORAGE_KEY = 'topStreak';
+const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+let topUser = saved?.user || null;
+let topCount = saved?.count || 0;
+let topDiamonds = saved?.diamonds || 0;
+let topGiftName = saved?.giftName || '';
+let topGiftImg = saved?.giftImg || '';
+let giftImageMap = {};
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: topUser, count: topCount, diamonds: topDiamonds, giftName: topGiftName, giftImg: topGiftImg }));
+}
+
+function resolveImg(name, url) {
+  const key = (name || '').toLowerCase();
+  if (giftImageMap[key]) return giftImageMap[key];
+  const match = Object.keys(giftImageMap).find(k => k.includes(key) || key.includes(k));
+  if (match) return giftImageMap[match];
+  return url || '';
+}
+
+function render(isNew) {
+  const el = document.getElementById('content');
+  if (!topUser) { el.innerHTML = '<div class="empty">WAITING FOR STREAKS...</div>'; return; }
+  const imgUrl = resolveImg(topGiftName, topGiftImg);
+  const imgHtml = imgUrl
+    ? `<img class="gift-img" src="${esc(imgUrl)}" onerror="this.outerHTML='<div class=gift-emoji>🎁</div>'">`
+    : '<div class="gift-emoji">🎁</div>';
+  el.innerHTML = `
+    <div class="title">TOP STREAK</div>
+    ${imgHtml}
+    <div class="username">${esc(topUser)}</div>
+    <div class="streak-count">x${topCount} — ${topDiamonds.toLocaleString()} 💎</div>
+  `;
+  if (isNew) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+
+render(false);
+
+function connectWS() {
+  let ws;
+  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  ws.onopen = () => console.log('[TOP-STREAK] WS connected');
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'giftList') {
+        const g = msg.gifts || {};
+        for (const k in g) { if (g[k].image) giftImageMap[k] = g[k].image; }
+        if (topUser) render(false);
+        return;
+      }
+      if (msg.type === 'resetTopStreak') {
+        topUser = null; topCount = 0; topDiamonds = 0; topGiftName = ''; topGiftImg = '';
+        save(); render(false); return;
+      }
+      if (msg.type !== 'gift') return;
+      const user = msg.nickname || msg.username || 'someone';
+      const repeat = msg.repeatCount || 1;
+      if (repeat < 2) return;
+      const diamonds = msg.diamondCount || 0;
+      const name = msg.giftName || '';
+      const img = msg.giftPictureUrl || '';
+
+      if (diamonds > topDiamonds || topUser === null) {
+        topUser = user; topCount = repeat; topDiamonds = diamonds; topGiftName = name; topGiftImg = img;
+        save(); render(true);
+      }
+    } catch(err) { console.error('[TOP-STREAK] Error:', err); }
+  };
+  ws.onclose = () => { console.log('[TOP-STREAK] WS disconnected'); setTimeout(connectWS, 5000); };
+  ws.onerror = () => ws.close();
+}
+connectWS();
+</script>
+</body>
+</html>
