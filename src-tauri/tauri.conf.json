@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "TikTok OBS Overlay",
+  "productName": "TikTweak",
   "version": "0.1.0",
-  "identifier": "com.justnothing.obs-overlay",
+  "identifier": "com.justnothing.tiktweak",
   "build": {
     "frontendDist": "../src"
   },
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "TikTok OBS Overlay Manager",
+        "title": "TikTweak",
         "width": 900,
         "height": 700,
         "resizable": true,

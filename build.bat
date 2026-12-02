@@ -1,8 +1,8 @@
 @echo off
-title TikTok OBS Overlay — Build Installer
+title TikTweak — Build Installer
 echo.
 echo  ========================================
-echo   TikTok OBS Overlay — Build Installer
+echo   TikTweak — Build Installer
 echo  ========================================
 echo.
 

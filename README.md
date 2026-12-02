@@ -1,4 +1,4 @@
-# TikTok OBS Overlay Manager
+# TikTweak
 
 A free, open-source TikTok Live stream overlay system for OBS. Desktop app built with Tauri v2 — one installer, zero dependencies.
 
@@ -26,7 +26,7 @@ Connects to your TikTok Live stream and powers real-time OBS widgets: alerts, gi
 
 ### From Installer (Recommended)
 
-1. Run `TikTok OBS Overlay_0.1.0_x64-setup.exe`
+1. Run `TikTweak_0.1.0_x64-setup.exe`
 2. Launch the app, enter your TikTok username, click **Start Bridge**
 3. In OBS: **View → Docks → Custom Browser Docks**, add `http://localhost:8766/dock-activity.html`
 4. Add browser sources for widgets: `http://localhost:8766/alerts-vertical.html`, etc.
@@ -99,7 +99,7 @@ cp "$(which node)" src-tauri/binaries/node-x86_64-pc-windows-msvc.exe
 cd src-tauri && npx @tauri-apps/cli build
 ```
 
-Output: `src-tauri/target/release/bundle/nsis/TikTok OBS Overlay_0.1.0_x64-setup.exe` (~170 MB)
+Output: `src-tauri/target/release/bundle/nsis/TikTweak_0.1.0_x64-setup.exe` (~170 MB)
 
 ## Architecture
 
