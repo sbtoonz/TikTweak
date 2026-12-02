@@ -94,6 +94,10 @@ class BridgeManager {
     });
   }
 
+  clientCount(userId) {
+    return this.clients.get(userId)?.size || 0;
+  }
+
   removeClient(userId, ws) {
     const set = this.clients.get(userId);
     if (!set) return;

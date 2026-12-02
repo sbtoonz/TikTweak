@@ -12,14 +12,23 @@ const { router: authRouter, requireAuth, loadPlan } = require('./routes/auth');
 const stripeRouter = require('./routes/stripe');
 const { canAccess, canReceiveEvent } = require('./middleware/plan');
 const BridgeManager = require('./bridge-manager');
+const rateLimit = require('./middleware/rate-limit');
 
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 3000;
+const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 
 // --- Middleware ---
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors());
+app.use(helmet());
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',')
+  : [BASE_URL];
+app.use(cors({ origin: ALLOWED_ORIGINS, credentials: true }));
 
 const sessionMiddleware = session({
   secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
@@ -30,8 +39,8 @@ const sessionMiddleware = session({
 app.use(sessionMiddleware);
 
 // --- Routes ---
-app.use('/auth', authRouter);
-app.use('/billing', stripeRouter);
+app.use('/auth', rateLimit(20), authRouter);
+app.use('/billing', rateLimit(10), stripeRouter);
 
 // Dashboard API
 app.get('/api/me', requireAuth, loadPlan, (req, res) => {
@@ -48,13 +57,13 @@ app.get('/api/me', requireAuth, loadPlan, (req, res) => {
   });
 });
 
-app.post('/api/config', requireAuth, express.json(), (req, res) => {
+app.post('/api/config', requireAuth, express.json({ limit: '64kb' }), (req, res) => {
   queries.upsertConfig.run(req.session.userId, JSON.stringify(req.body));
   res.json({ ok: true });
 });
 
 // Bridge start/stop
-app.post('/api/bridge/start', requireAuth, loadPlan, (req, res) => {
+app.post('/api/bridge/start', requireAuth, rateLimit(5), loadPlan, (req, res) => {
   const user = queries.getUserById.get(req.session.userId);
   if (!user) return res.status(404).json({ error: 'User not found' });
   try {
@@ -76,25 +85,28 @@ const WIDGETS_DIR = path.join(__dirname, '..', 'widgets');
 
 app.get('/u/:username/:widget', loadPlan, (req, res) => {
   const { username, widget } = req.params;
-  if (widget.includes('..')) return res.status(403).end();
+
+  // Allowlist: only alphanumeric, hyphens, and .html extension
+  if (!/^[a-z0-9-]+\.html$/.test(widget)) return res.status(400).end();
 
   const user = queries.getUserByUsername.get(username);
   if (!user) return res.status(404).send('User not found');
 
-  const widgetName = widget.replace('.html', '');
   const sub = queries.getActiveSub.get(user.id);
   const plan = sub?.plan || 'free';
 
   if (!canAccess(plan, widget)) {
-    return res.status(403).send(proUpgradePage(username, widgetName));
+    return res.status(403).send(proUpgradePage(escapeHtml(username), escapeHtml(widget.replace('.html', ''))));
   }
 
-  const fp = path.join(WIDGETS_DIR, widget);
+  const fp = path.resolve(WIDGETS_DIR, widget);
+  if (!fp.startsWith(WIDGETS_DIR)) return res.status(403).end();
   if (!fs.existsSync(fp)) return res.status(404).send('Widget not found');
 
   let html = fs.readFileSync(fp, 'utf8');
-  // Inject the user's WebSocket endpoint so widgets connect to the right bridge
-  const wsTag = `<script>window.__wsUrl="wss://${req.headers.host}/ws/${username}";window.__userId="${user.id}";</script>`;
+  const safeHost = escapeHtml(req.headers.host || 'localhost');
+  const safeUsername = escapeHtml(user.username);
+  const wsTag = `<script>window.__wsUrl="wss://${safeHost}/ws/${safeUsername}";window.__userId=${user.id};</script>`;
   html = html.replace('</head>', wsTag + '</head>');
   res.type('html').send(html);
 });
@@ -109,17 +121,21 @@ app.use(express.static(path.join(__dirname, 'views')));
 // --- WebSocket: proxy per-user bridge events to their OBS widgets ---
 const wss = new WebSocketServer({ noServer: true });
 
+const MAX_WS_PER_USER = 50;
+
 server.on('upgrade', (req, socket, head) => {
-  // Parse session
   sessionMiddleware(req, {}, () => {
-    const match = req.url.match(/^\/ws\/([^/?]+)/);
+    const match = req.url.match(/^\/ws\/([a-zA-Z0-9_.-]+)$/);
     if (!match) { socket.destroy(); return; }
     const username = match[1];
 
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      const user = queries.getUserByUsername.get(username);
-      if (!user) { ws.close(4004, 'User not found'); return; }
+    const user = queries.getUserByUsername.get(username);
+    if (!user) { socket.destroy(); return; }
 
+    const existing = bridgeManager.clientCount(user.id);
+    if (existing >= MAX_WS_PER_USER) { socket.destroy(); return; }
+
+    wss.handleUpgrade(req, socket, head, (ws) => {
       const sub = queries.getActiveSub.get(user.id);
       const plan = sub?.plan || 'free';
 
