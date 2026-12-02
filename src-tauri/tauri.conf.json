@@ -34,7 +34,6 @@
     ],
     "resources": {
       "../widgets/*.html": "widgets/",
-      "../config.js": "",
       "../theme.js": "",
       "../gift_images/*.webp": "gift_images/",
       "bridge-pkg.tar.gz": ""
