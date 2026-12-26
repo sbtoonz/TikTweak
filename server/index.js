@@ -24,7 +24,16 @@ function escapeHtml(s) {
 }
 
 // --- Middleware ---
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'script-src': ["'self'", "'unsafe-inline'"],
+      'script-src-attr': ["'unsafe-inline'"],
+      'upgrade-insecure-requests': null,
+    },
+  },
+}));
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
   : [BASE_URL];
@@ -34,7 +43,7 @@ const sessionMiddleware = session({
   secret: process.env.SESSION_SECRET || 'dev-secret-change-me',
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: process.env.NODE_ENV === 'production', maxAge: 30 * 24 * 60 * 60 * 1000 },
+  cookie: { secure: (process.env.BASE_URL || '').startsWith('https'), maxAge: 30 * 24 * 60 * 60 * 1000 },
 });
 app.use(sessionMiddleware);
 
@@ -123,9 +132,13 @@ app.get('/u/:username/:widget', loadPlan, (req, res) => {
   res.type('html').send(html);
 });
 
+// Clean URLs
+app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'views', 'dashboard.html')));
+
 // Static assets (theme.js, gift_images, etc)
 app.use('/theme.js', express.static(path.join(__dirname, '..', 'theme.js')));
 app.use('/gift_images', express.static(path.join(__dirname, '..', 'gift_images')));
+app.use('/reactions', express.static(path.join(__dirname, '..', 'reactions')));
 
 // Landing page & dashboard (static files)
 app.use(express.static(path.join(__dirname, 'views')));

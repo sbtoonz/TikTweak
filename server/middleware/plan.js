@@ -25,29 +25,32 @@ function getWidgetName(filename) {
 function canAccess(plan, widgetFile) {
   const name = getWidgetName(widgetFile);
   if (FREE_FEATURES.has(name)) return true;
-  if (plan === 'pro' && PRO_FEATURES.has(name)) return true;
+  if (plan !== 'free' && PRO_FEATURES.has(name)) return true;
   return false;
 }
 
 const FREE_EVENTS = new Set([
   'chat', 'gift', 'follow', 'like', 'share', 'subscribe',
-  'viewer', 'roomUser', 'streamEnd', 'connected',
-  'giftRanking', 'followerCount', 'likeCount',
+  'member', 'viewerCount', 'roomInfo',
+  'chatbotReply', 'giftList',
+  'rankUpdate', 'rankText', 'goalUpdate', 'hourlyRank',
   'theme', 'config', 'bridgeStatus',
 ]);
 
 const PRO_EVENTS = new Set([
-  'ttsAudio', 'ttsSkipPlayback', 'ttsOverloaded', 'ttsRecovered',
-  'soundAlert', 'soundRules',
-  'songAdded', 'songSkipped', 'songNowPlaying', 'songQueue',
-  'economyUpdate', 'commandResponse',
-  'wheelSpin', 'wheelResult',
-  'subathon',
+  'ttsAudio', 'ttsSkipPlayback', 'ttsOverloaded', 'ttsRecovered', 'ttsStatus', 'ttsForce',
+  'soundRules', 'playSound',
+  'ytPlay', 'musicSkip', 'musicVolume', 'songQueued', 'spotifyStatus',
+  'economySettings', 'eventRules', 'ruleAlert', 'customCommands',
+  'obsSceneSwitch', 'obsStatus', 'obsResponse',
+  'gameControl', 'keystroke',
+  'wheelSpin', 'wheelConfig', 'subathonControl',
+  'leaderboard', 'userInfo',
 ]);
 
 function canReceiveEvent(plan, eventType) {
   if (FREE_EVENTS.has(eventType)) return true;
-  if (plan === 'pro' && PRO_EVENTS.has(eventType)) return true;
+  if (plan !== 'free' && PRO_EVENTS.has(eventType)) return true;
   return false;
 }
 

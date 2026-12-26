@@ -76,12 +76,14 @@ const BUILT_IN = {
 
   skip: (username, nickname) => {
     const s = economy.getSettings();
-    const cost = s.skipCost || 100;
-    const bal = economy.getBalance(username);
-    if (bal < cost) return `${nickname}: Skip costs ${cost}${s.currencySym}. You have ${bal}${s.currencySym}`;
-    economy.removePoints(username, cost);
+    const cost = s.skipCost ?? 100;
+    if (cost > 0) {
+      const bal = economy.getBalance(username);
+      if (bal < cost) return `${nickname}: Skip costs ${cost}${s.currencySym}. You have ${bal}${s.currencySym}`;
+      economy.removePoints(username, cost);
+    }
     broadcast({ type: 'musicSkip' });
-    return `⏭ ${nickname} skipped the current song (${cost}${s.currencySym})`;
+    return cost > 0 ? `⏭ ${nickname} skipped the current song (${cost}${s.currencySym})` : `⏭ ${nickname} skipped the current song`;
   },
 
   np: () => {
@@ -112,9 +114,13 @@ const BUILT_IN = {
   song: (username, nickname, args) => {
     if (!args.length) return `Usage: !song <song name or link>`;
     const s = economy.getSettings();
-    const cost = s.songRequestCost || 50;
-    const bal = economy.getBalance(username);
-    if (bal < cost) return `${nickname}: Song requests cost ${cost}${s.currencySym}. You have ${bal}${s.currencySym}`;
+    const cost = s.songRequestCost ?? 50;
+    if (cost > 0) {
+      if (!economy.removePoints(username, cost)) {
+        const bal = economy.getBalance(username);
+        return `${nickname}: Song requests cost ${cost}${s.currencySym}. You have ${bal}${s.currencySym}`;
+      }
+    }
     const query = args.join(' ');
     const spotify = require('./spotify');
     const youtube = require('./youtube');
@@ -126,7 +132,7 @@ const BUILT_IN = {
       } else {
         result = await youtube.handleSongRequest(username, nickname, query);
       }
-      if (result.startsWith('🎵')) economy.removePoints(username, cost);
+      if (cost > 0 && !result.startsWith('🎵')) economy.addPoints(username, nickname, cost, 'song-refund');
       broadcast({ type: 'chatbotReply', message: result, command: 'song', username, nickname });
     })();
     return null;

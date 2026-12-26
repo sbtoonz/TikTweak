@@ -15,6 +15,7 @@ const gamecontrol = require('./gamecontrol');
 
 const TIKTOK_USERNAME = process.argv[2];
 if (!TIKTOK_USERNAME) { console.error('[ERROR] Usage: node bridge.js <tiktok-username>'); process.exit(1); }
+const IPC_MODE = process.argv.includes('--ipc') && typeof process.send === 'function';
 const WS_PORT = 8765;
 const HTTP_PORT = 8766;
 
@@ -141,11 +142,16 @@ for (const [alias, real] of Object.entries(GIFT_ALIASES)) {
   if (giftImageCache[real]) giftImageCache[alias] = giftImageCache[real];
 }
 
-// Static HTTP server for gift images
+// Static HTTP server for gift images (standalone mode only)
 const STATIC_ROOT = path.join(__dirname, '..');
 const MIME = { '.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.gif':'image/gif','.ico':'image/x-icon','.woff2':'font/woff2' };
 const SOUNDS_DIR = path.join(STATIC_ROOT, 'sounds');
-const httpServer = http.createServer((req, res) => {
+
+if (IPC_MODE) {
+  console.log('[BRIDGE] Running in IPC mode (managed by TikTweak server)');
+}
+
+const httpServer = !IPC_MODE && http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Filename');
@@ -187,18 +193,21 @@ const httpServer = http.createServer((req, res) => {
     res.end(data);
   });
 });
-httpServer.listen(HTTP_PORT, '0.0.0.0', () => console.log(`[HTTP] Serving at http://localhost:${HTTP_PORT}/`));
+if (httpServer) httpServer.listen(HTTP_PORT, '0.0.0.0', () => console.log(`[HTTP] Serving at http://localhost:${HTTP_PORT}/`));
 
-const wss = new WebSocketServer({ host: '0.0.0.0', port: WS_PORT });
 const clients = new Set();
+let wss;
 
-wss.on('connection', (ws) => {
-  clients.add(ws);
-  console.log(`[WS] Browser connected (${clients.size} total)`);
-  if (Object.keys(giftImageCache).length) {
-    ws.send(JSON.stringify({ type: 'giftList', gifts: giftImageCache }));
-  }
-  ws.send(JSON.stringify({ type: 'ttsStatus', ready: ttsReady }));
+if (!IPC_MODE) {
+  wss = new WebSocketServer({ host: '0.0.0.0', port: WS_PORT });
+
+  wss.on('connection', (ws) => {
+    clients.add(ws);
+    console.log(`[WS] Browser connected (${clients.size} total)`);
+    if (Object.keys(giftImageCache).length) {
+      ws.send(JSON.stringify({ type: 'giftList', gifts: giftImageCache }));
+    }
+    ws.send(JSON.stringify({ type: 'ttsStatus', ready: ttsReady }));
   ws.send(JSON.stringify({ type: 'economySettings', settings: economy.getSettings() }));
   ws.send(JSON.stringify({ type: 'soundRules', rules: sounds.getRules(), files: sounds.getSoundList() }));
   ws.send(JSON.stringify({ type: 'eventRules', rules: rules.getRules() }));
@@ -320,11 +329,25 @@ wss.on('connection', (ws) => {
     } catch (_) {}
   });
 });
+} // end if (!IPC_MODE)
+
+// In IPC mode, receive commands from the parent server process
+if (IPC_MODE) {
+  process.on('message', (msg) => {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'ttsPlaybackDone') { ttsAckReceived(); return; }
+    broadcast(msg);
+  });
+}
 
 function broadcast(data) {
-  const msg = JSON.stringify(data);
-  for (const ws of clients) {
-    if (ws.readyState === 1) ws.send(msg);
+  if (IPC_MODE) {
+    try { process.send(data); } catch {}
+  } else {
+    const msg = JSON.stringify(data);
+    for (const ws of clients) {
+      if (ws.readyState === 1) ws.send(msg);
+    }
   }
 }
 
@@ -384,7 +407,7 @@ function extractUser(data) {
   return { username: 'someone', nickname: 'someone' };
 }
 
-console.log(`[WS] Server listening on 0.0.0.0:${WS_PORT}`);
+if (!IPC_MODE) console.log(`[WS] Server listening on 0.0.0.0:${WS_PORT}`);
 console.log(`[TT] Connecting to @${TIKTOK_USERNAME}...`);
 
 let tiktok;

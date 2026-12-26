@@ -126,6 +126,93 @@ obs-overlay/
 
 **Data flow:** Tauri app → spawns Node.js bridge → connects to TikTok Live API → broadcasts events over WebSocket (:8765) → OBS browser sources receive events and render widgets. Bridge also serves widget files over HTTP (:8766).
 
+## Production Server (prod branch)
+
+TikTweak also runs as a hosted SaaS at `tiktweak.cerbius.xyz` — users sign in with TikTok, get a personal widget token, and add browser sources pointing at the server instead of localhost.
+
+### Server Structure
+
+```
+server/
+├── index.js                    # Express app — routes, WebSocket proxy, widget serving
+├── bridge-manager.js           # Multi-tenant bridge (forks one bridge.js per user via IPC)
+├── db/
+│   └── schema.js               # SQLite schema — users, subscriptions, config, sessions, usage
+├── routes/
+│   ├── auth.js                 # TikTok OAuth + dev login fallback
+│   └── stripe.js               # Stripe checkout, webhooks, cancellation
+├── middleware/
+│   ├── plan.js                 # Feature gating (free vs pro widgets & events)
+│   └── rate-limit.js           # Per-IP rate limiter
+├── views/
+│   ├── index.html              # Landing page
+│   └── dashboard.html          # Full dashboard (bridge control, widgets, theme, test panel)
+├── .env.example                # Environment variable template
+└── package.json
+```
+
+### Deployment Layout (VPS)
+
+```
+C:\inetpub\TikTweak\
+├── server/                     # Express app + node_modules + tiktweak.db
+├── tiktok-bridge-new/          # Bridge with node_modules (IPC mode)
+├── widgets/                    # All widget HTML files
+├── gift_images/                # 1600+ gift images
+├── theme.js                    # Shared theme engine
+└── iis-root/
+    └── web.config              # IIS URL Rewrite reverse proxy → localhost:3100
+```
+
+**Stack:** IIS (port 80) → URL Rewrite + ARR → Express (port 3100) → SQLite + forked bridge processes
+
+### API Routes
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/auth/login` | — | TikTok OAuth (or dev login if keys not set) |
+| GET | `/auth/callback` | — | OAuth callback |
+| GET | `/auth/logout` | — | Destroy session |
+| GET | `/api/me` | Session | User info, plan, widget token, bridge status |
+| POST | `/api/regenerate-token` | Session | Generate new widget token |
+| POST | `/api/config` | Session | Save theme/widget config (JSON) |
+| POST | `/api/bridge/start` | Session | Start TikTok Live bridge for this user |
+| POST | `/api/bridge/stop` | Session | Stop bridge |
+| GET | `/u/:user/:widget?key=TOKEN` | Token | Serve widget with injected WebSocket URL |
+| WS | `/ws/:user?key=TOKEN` | Token | Real-time event stream for OBS widgets |
+
+### Widget Access (Hosted)
+
+Widgets are served at `/u/{username}/{widget}.html?key={token}`. The token is per-user, shown on the dashboard. Free widgets are available to all; Pro widgets require a Stripe subscription.
+
+### Environment Variables
+
+Copy `server/.env.example` to `server/.env`:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `PORT` | — | Server port (default 3100) |
+| `BASE_URL` | Yes | Public URL (`https://tiktweak.cerbius.xyz`) |
+| `TIKTOK_CLIENT_KEY` | For OAuth | TikTok developer app key |
+| `TIKTOK_CLIENT_SECRET` | For OAuth | TikTok developer app secret |
+| `STRIPE_SECRET_KEY` | For billing | Stripe secret key |
+| `STRIPE_WEBHOOK_SECRET` | For billing | Stripe webhook signing secret |
+| `STRIPE_PRICE_MONTHLY` | For billing | Stripe Price ID (monthly) |
+| `STRIPE_PRICE_YEARLY` | For billing | Stripe Price ID (yearly) |
+| `ALLOWED_ORIGINS` | Yes | CORS origins, comma-separated |
+| `SESSION_SECRET` | Yes | Random 32+ byte hex string |
+
+### Server Setup
+
+```bash
+cd server
+npm install
+cp .env.example .env   # edit with your keys
+node index.js
+```
+
+For Windows Server + IIS, run `deploy.ps1` to configure the reverse proxy and scheduled task.
+
 ## License
 
 MIT

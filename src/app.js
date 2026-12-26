@@ -140,8 +140,8 @@ async function saveConfig(silent) {
   };
   config.music = {
     provider: document.getElementById('music-provider')?.value || 'youtube',
-    songCost: parseInt(document.getElementById('music-song-cost')?.value) || 50,
-    skipCost: parseInt(document.getElementById('music-skip-cost')?.value) || 100,
+    songCost: parseInt(document.getElementById('music-song-cost')?.value) || 0,
+    skipCost: parseInt(document.getElementById('music-skip-cost')?.value) || 0,
   };
   try {
     if (window.__TAURI__) {
@@ -385,6 +385,9 @@ function connectTestWS() {
         const speaking = document.getElementById('tts-enabled')?.checked && shouldTTS(msg.message);
         addChatEntry(msg.nickname, msg.message, false);
       }
+      if (msg.type === 'chatbotReply') {
+        addChatEntry('Bot', msg.message, false);
+      }
       if (msg.type === 'economySettings') applyEconomySettings(msg.settings);
       if (msg.type === 'leaderboard') renderLeaderboard(msg.data);
       if (msg.type === 'soundRules') applySoundSettings(msg.rules, msg.files);
@@ -598,8 +601,8 @@ function applyEconomySettings(s) {
   set('eco-cd-chat', s.cooldowns?.chat);
   set('eco-cd-like', s.cooldowns?.like);
   set('music-provider', s.musicProvider || 'youtube');
-  set('music-song-cost', s.songRequestCost || 50);
-  set('music-skip-cost', s.skipCost || 100);
+  set('music-song-cost', s.songRequestCost || 0);
+  set('music-skip-cost', s.skipCost || 0);
 }
 
 document.getElementById('eco-save')?.addEventListener('click', () => {
@@ -756,8 +759,8 @@ document.getElementById('music-volume')?.addEventListener('input', (e) => {
 function sendMusicProvider() {
   wsSend({ type: 'musicProvider',
     provider: document.getElementById('music-provider')?.value || 'youtube',
-    songCost: parseInt(document.getElementById('music-song-cost')?.value) || 50,
-    skipCost: parseInt(document.getElementById('music-skip-cost')?.value) || 100,
+    songCost: parseInt(document.getElementById('music-song-cost')?.value) || 0,
+    skipCost: parseInt(document.getElementById('music-skip-cost')?.value) || 0,
   });
   debouncedSave();
 }
