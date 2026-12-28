@@ -36,19 +36,19 @@ const BUILT_IN = {
     return `${nickname} gave ${amount}${s.currencySym} to ${target}`;
   },
 
-  gamble: (username, nickname, args) => {
+  coinflip: (username, nickname, args) => {
     const s = economy.getSettings();
     const bal = economy.getBalance(username);
     let amount = args[0] === 'all' ? bal : parseInt(args[0]);
-    if (!amount || amount <= 0) return `Usage: !gamble <amount|all>`;
+    if (!amount || amount <= 0) return `Usage: !coinflip <amount|all>`;
     if (amount > bal) return `${nickname}: Not enough ${s.currencyName}! (${bal}${s.currencySym})`;
-    const win = Math.random() < 0.45; // 45% win rate, house edge
+    const win = Math.random() < 0.5;
     if (win) {
-      economy.addPoints(username, nickname, amount, 'gamble-win');
-      return `🎰 ${nickname} won ${amount}${s.currencySym}! New balance: ${bal + amount}${s.currencySym}`;
+      economy.addPoints(username, nickname, amount, 'coinflip-win');
+      return `🪙 ${nickname} flipped heads — won ${amount}${s.currencySym}! Balance: ${bal + amount}${s.currencySym}`;
     } else {
       economy.removePoints(username, amount);
-      return `🎰 ${nickname} lost ${amount}${s.currencySym}. Balance: ${bal - amount}${s.currencySym}`;
+      return `🪙 ${nickname} flipped tails — lost ${amount}${s.currencySym}. Balance: ${bal - amount}${s.currencySym}`;
     }
   },
 
@@ -107,7 +107,7 @@ const BUILT_IN = {
   },
 
   help: () => {
-    const cmds = ['!points', '!top', '!give', '!gamble', '!duel', '!song', '!skip', '!np', '!help'];
+    const cmds = ['!points', '!top', '!give', '!coinflip', '!duel', '!song', '!skip', '!np', '!help'];
     const custom = Object.keys(customCommands).map(k => PREFIX + k);
     return 'Commands: ' + cmds.concat(custom).join(', ');
   },
