@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTweak — Free TikTok Live Stream Widgets</title>
+<meta name="description" content="Free, open-source TikTok Live stream overlay system for OBS. Alerts, gift tracking, TTS, music player, chat overlays, and more.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --neon: #b44dff;
+  --neon-bright: #d580ff;
+  --neon-dim: #7b2fba;
+  --accent: #ff44cc;
+  --gold: #ffd700;
+  --green: #44ffaa;
+  --text: #e0d0f0;
+  --text-dim: #9080a8;
+  --bg: #0a0514;
+  --card: #140a24;
+  --border: #2a1a3e;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Rajdhani', sans-serif;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 20px;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 0%, rgba(180,77,255,0.15) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 80%, rgba(255,68,204,0.08) 0%, transparent 50%);
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(180,77,255,0.03) 2px, rgba(180,77,255,0.03) 4px);
+  pointer-events: none;
+}
+.logo {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(3rem, 8vw, 6rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--neon), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 4px;
+  margin-bottom: 16px;
+}
+.tagline {
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  color: var(--text-dim);
+  max-width: 600px;
+  margin-bottom: 40px;
+}
+.cta-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 32px;
+  border-radius: 8px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn:hover { transform: translateY(-2px); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--neon), var(--accent));
+  color: #fff;
+  box-shadow: 0 4px 24px rgba(180,77,255,0.3);
+}
+.btn-primary:hover { box-shadow: 0 6px 32px rgba(180,77,255,0.5); }
+.btn-secondary {
+  background: transparent;
+  color: var(--neon-bright);
+  border: 2px solid var(--neon-dim);
+}
+.btn-secondary:hover { border-color: var(--neon-bright); box-shadow: 0 4px 16px rgba(180,77,255,0.2); }
+
+/* Sections */
+section { padding: 80px 20px; max-width: 1100px; margin: 0 auto; }
+h2 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-weight: 700;
+  color: var(--neon-bright);
+  text-align: center;
+  margin-bottom: 12px;
+  letter-spacing: 2px;
+}
+.section-sub {
+  text-align: center;
+  color: var(--text-dim);
+  margin-bottom: 48px;
+  font-size: 1.1rem;
+}
+
+/* Feature Grid */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+}
+.feature {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 24px;
+  transition: border-color 0.3s, transform 0.2s;
+}
+.feature:hover { border-color: var(--neon-dim); transform: translateY(-2px); }
+.feature-icon { font-size: 1.8rem; margin-bottom: 12px; }
+.feature h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.95rem;
+  color: #fff;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.feature p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.5; }
+
+/* Widgets Table */
+.widget-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.widget-table th {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--border);
+}
+.widget-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(42,26,62,0.5);
+  color: var(--text-dim);
+}
+.widget-table tr:hover td { color: var(--text); }
+.widget-table code {
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--green);
+  font-size: 0.85rem;
+}
+
+/* Quick Start */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+}
+.step {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 24px;
+  position: relative;
+}
+.step-num {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--neon-dim);
+  opacity: 0.4;
+  position: absolute;
+  top: 16px;
+  right: 20px;
+}
+.step h3 {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.85rem;
+  color: #fff;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.step p { color: var(--text-dim); font-size: 0.95rem; }
+
+/* Commands */
+.cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.cmd {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 18px;
+}
+.cmd code {
+  font-family: 'Share Tech Mono', monospace;
+  color: var(--gold);
+  font-size: 0.95rem;
+}
+.cmd span { color: var(--text-dim); font-size: 0.85rem; display: block; margin-top: 4px; }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+footer a { color: var(--neon-bright); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* Responsive */
+@media (max-width: 600px) {
+  .features { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  section { padding: 60px 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="logo">TikTweak</div>
+  <p class="tagline">Free, open-source TikTok Live stream widgets for OBS. One app. Zero dependencies. All the overlays.</p>
+  <div class="cta-row">
+    <a href="https://github.com/sbtoonz/TikTweak/releases/latest" class="btn btn-primary">Download</a>
+    <a href="https://github.com/sbtoonz/TikTweak" class="btn btn-secondary">Source Code</a>
+  </div>
+</div>
+
+<section id="features">
+  <h2>Features</h2>
+  <p class="section-sub">Everything you need for a professional TikTok Live stream</p>
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">&#9733;</div>
+      <h3>Stream Alerts</h3>
+      <p>Tiered alert system with fullscreen takeovers, slide-ins, particles, screen shake, and glitch effects. Customizable per event type.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127873;</div>
+      <h3>Gift Tracking</h3>
+      <p>Top gifter leaderboard, gift counter with goals, top streak tracker, and 1,620 built-in gift images.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127908;</div>
+      <h3>Text-to-Speech</h3>
+      <p>AI-powered TTS reads chat aloud using Kokoro. 20+ voices, speed/volume control, automatic rate limiting.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127925;</div>
+      <h3>Music Player</h3>
+      <p>YouTube song requests via <code>!song</code>. Queue system, skip controls (mod-only), now-playing widget for OBS.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#128172;</div>
+      <h3>Chat Overlay</h3>
+      <p>Styled chat bubbles for OBS with bot command responses. Chat highlights and multiple layout options.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127922;</div>
+      <h3>Economy System</h3>
+      <p>Token-based viewer economy. Points from chatting, gifting, following. Gamble, duel, give, and spend on songs.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#128266;</div>
+      <h3>Sound Alerts</h3>
+      <p>Trigger sounds on gifts, follows, keywords, and custom chat commands. Upload your own .mp3/.wav files.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127912;</div>
+      <h3>Theme Engine</h3>
+      <p>Global color and font theming applied to all widgets from one config. 8 built-in presets, full customization.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#9881;</div>
+      <h3>Rules Engine</h3>
+      <p>When/then rules: trigger sounds, alerts, OBS scene switches, TTS, keystrokes, or point awards on any event.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#128377;</div>
+      <h3>Subathon Timer</h3>
+      <p>Countdown timer that extends when viewers gift, follow, or subscribe. Start, pause, resume from the app.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127921;</div>
+      <h3>Spin Wheel</h3>
+      <p>Randomized wheel for giveaways and viewer interactions. Configurable prizes, triggerable from rules.</p>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">&#127918;</div>
+      <h3>Game Controls</h3>
+      <p>Map chat commands to keyboard inputs. Presets for WASD, arrows, Minecraft. Let viewers play your game.</p>
+    </div>
+  </div>
+</section>
+
+<section id="widgets">
+  <h2>Widgets</h2>
+  <p class="section-sub">Add as Browser Sources in OBS &mdash; all served from <code style="color:var(--green)">localhost:8766</code></p>
+  <table class="widget-table">
+    <thead>
+      <tr><th>Widget</th><th>URL</th><th>Size</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Stream Alerts</td><td><code>alerts-vertical.html</code></td><td>1080x1920</td></tr>
+      <tr><td>Moment Notify</td><td><code>moment-notify-vertical.html</code></td><td>1080x1920</td></tr>
+      <tr><td>Likes / Hearts</td><td><code>likes-vertical.html</code></td><td>1080x960</td></tr>
+      <tr><td>Top Gift</td><td><code>top-gift.html</code></td><td>400x300</td></tr>
+      <tr><td>Top Streak</td><td><code>top-streak.html</code></td><td>400x300</td></tr>
+      <tr><td>Follower Count</td><td><code>follower-count.html</code></td><td>400x400</td></tr>
+      <tr><td>Sub/Follow Goal</td><td><code>sub-goal-vertical.html</code></td><td>900x80</td></tr>
+      <tr><td>Chat Overlay</td><td><code>chat-overlay.html</code></td><td>400x600</td></tr>
+      <tr><td>Music Player</td><td><code>music-player.html</code></td><td>400x120</td></tr>
+      <tr><td>Sound Alerts</td><td><code>sound-alerts.html</code></td><td>1x1</td></tr>
+      <tr><td>TTS Player</td><td><code>tts-player.html</code></td><td>1x1</td></tr>
+      <tr><td>Subathon Timer</td><td><code>subathon-timer.html</code></td><td>400x200</td></tr>
+      <tr><td>Spin Wheel</td><td><code>wheel.html</code></td><td>500x500</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="quickstart">
+  <h2>Quick Start</h2>
+  <p class="section-sub">Up and running in under 2 minutes</p>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Install</h3>
+      <p>Download and run the installer. Everything is bundled &mdash; Node.js, widgets, gift images, the TikTok bridge.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Connect</h3>
+      <p>Enter your TikTok username and click Connect. You need to be live for the bridge to connect to your stream.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Add to OBS</h3>
+      <p>Add Browser Sources in OBS pointing to <code>http://localhost:8766/</code> + the widget filename. Set the recommended size.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <h3>Customize</h3>
+      <p>Pick a theme preset or customize colors and fonts. Configure alerts, sounds, economy, and rules from the app.</p>
+    </div>
+  </div>
+</section>
+
+<section id="commands">
+  <h2>Chat Commands</h2>
+  <p class="section-sub">Viewers interact through TikTok chat</p>
+  <div class="cmd-grid">
+    <div class="cmd"><code>!points</code><span>Check balance and level</span></div>
+    <div class="cmd"><code>!top</code><span>View the leaderboard</span></div>
+    <div class="cmd"><code>!song &lt;query&gt;</code><span>Request a YouTube song</span></div>
+    <div class="cmd"><code>!skip</code><span>Skip current song (mod only)</span></div>
+    <div class="cmd"><code>!np</code><span>Now playing</span></div>
+    <div class="cmd"><code>!gamble &lt;amount&gt;</code><span>45% win chance, double or nothing</span></div>
+    <div class="cmd"><code>!duel &lt;user&gt; &lt;amount&gt;</code><span>Challenge someone for points</span></div>
+    <div class="cmd"><code>!give &lt;user&gt; &lt;amount&gt;</code><span>Send points to another viewer</span></div>
+  </div>
+</section>
+
+<section style="text-align:center">
+  <h2>Free &amp; Open Source</h2>
+  <p class="section-sub">No subscriptions, no paywalls, no data collection. MIT licensed.</p>
+  <div class="cta-row">
+    <a href="https://github.com/sbtoonz/TikTweak/releases/latest" class="btn btn-primary">Download TikTweak</a>
+    <a href="https://github.com/sbtoonz/TikTweak" class="btn btn-secondary">View on GitHub</a>
+  </div>
+</section>
+
+<footer>
+  <p>TikTweak &mdash; built by <a href="https://github.com/sbtoonz">sbtoonz</a> &mdash; <a href="https://github.com/sbtoonz/TikTweak">GitHub</a></p>
+</footer>
+
+</body>
+</html>
