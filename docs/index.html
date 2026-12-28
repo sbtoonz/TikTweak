@@ -139,6 +139,32 @@ h2 {
 }
 .feature p { color: var(--text-dim); font-size: 0.95rem; line-height: 1.5; }
 
+/* Screenshots */
+.screenshots {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.screenshot {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: transform 0.2s, border-color 0.3s;
+}
+.screenshot:hover { transform: translateY(-3px); border-color: var(--neon-dim); }
+.screenshot img { width: 100%; display: block; }
+.screenshot-label {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-align: center;
+  padding: 10px;
+  background: var(--card);
+}
+@media (max-width: 700px) { .screenshots { grid-template-columns: 1fr; } }
+
 /* Widgets Table */
 .widget-table {
   width: 100%;
@@ -247,6 +273,29 @@ footer a:hover { text-decoration: underline; }
     <a href="https://github.com/sbtoonz/TikTweak" class="btn btn-secondary">Source Code</a>
   </div>
 </div>
+
+<section id="screenshots">
+  <h2>The App</h2>
+  <p class="section-sub">One desktop app controls everything — themes, widgets, economy, music, and more</p>
+  <div class="screenshots">
+    <div class="screenshot">
+      <img src="screenshot-theme.png" alt="Theme editor with live preview" loading="lazy">
+      <div class="screenshot-label">Theme Editor</div>
+    </div>
+    <div class="screenshot">
+      <img src="screenshot-widgets.png" alt="Widget configuration" loading="lazy">
+      <div class="screenshot-label">Widget Config</div>
+    </div>
+    <div class="screenshot">
+      <img src="screenshot-spotify.png" alt="Music player and song requests" loading="lazy">
+      <div class="screenshot-label">Music &amp; Song Requests</div>
+    </div>
+    <div class="screenshot">
+      <img src="screenshot-test.png" alt="Test panel for simulating events" loading="lazy">
+      <div class="screenshot-label">Test Panel</div>
+    </div>
+  </div>
+</section>
 
 <section id="features">
   <h2>Features</h2>
