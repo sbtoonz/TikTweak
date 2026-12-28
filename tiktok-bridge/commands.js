@@ -74,7 +74,8 @@ const BUILT_IN = {
     }
   },
 
-  skip: (username, nickname) => {
+  skip: (username, nickname, args, role) => {
+    if (!role.isMod && !role.isHost) return `${nickname}: Only mods and the host can skip songs`;
     const s = economy.getSettings();
     const cost = s.skipCost ?? 100;
     if (cost > 0) {
@@ -155,14 +156,15 @@ function loadCustomCommands(cmds) {
   }
 }
 
-function handleMessage(username, nickname, message) {
+function handleMessage(username, nickname, message, role) {
   if (!message.startsWith(PREFIX)) return null;
   const parts = message.slice(PREFIX.length).trim().split(/\s+/);
   const cmd = parts[0].toLowerCase();
   const args = parts.slice(1);
+  const r = role || { isMod: false, isHost: false };
 
   if (BUILT_IN[cmd]) {
-    const result = BUILT_IN[cmd](username, nickname, args);
+    const result = BUILT_IN[cmd](username, nickname, args, r);
     if (result) {
       broadcast({ type: 'chatbotReply', message: result, command: cmd, username, nickname });
       console.log(`[CMD] !${cmd} from ${nickname} → ${result}`);

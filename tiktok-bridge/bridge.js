@@ -543,10 +543,12 @@ function connectTikTok() {
     if (isDuplicate(data)) return;
     const { username, nickname } = extractUser(data);
     const message = data.comment || data.message || data.content || '';
-    console.log(`[CHAT] ${nickname}: ${message}`);
+    const isMod = !!data.isModerator;
+    const isHost = username.toLowerCase() === TIKTOK_USERNAME.toLowerCase();
+    console.log(`[CHAT] ${nickname}${isMod ? ' [MOD]' : ''}${isHost ? ' [HOST]' : ''}: ${message}`);
     broadcast({ type: 'chat', username, nickname, message });
     economy.onChat(username, nickname);
-    commands.handleMessage(username, nickname, message);
+    commands.handleMessage(username, nickname, message, { isMod, isHost });
     gamecontrol.handleMessage(username, nickname, message);
     rules.processEvent('chat', { username, nickname, message });
     sounds.triggerSound('chat', { username, nickname, message });

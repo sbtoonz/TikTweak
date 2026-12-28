@@ -304,7 +304,7 @@ document.getElementById('btn-start').addEventListener('click', async () => {
     document.getElementById('bridge-status').className = 'status online';
     document.getElementById('bridge-status').textContent = 'Running';
     appendLog('[LIVE] Connecting to @' + username + '...');
-    debouncedSave();
+    saveConfig(true);
     // Force WebSocket reconnect after bridge starts
     setTimeout(() => { if (!ws || ws.readyState !== 1) connectTestWS(); }, 1000);
     setTimeout(() => { if (!ws || ws.readyState !== 1) connectTestWS(); }, 3000);
@@ -600,9 +600,6 @@ function applyEconomySettings(s) {
   set('eco-rate-sub', s.earnRates?.subscribe);
   set('eco-cd-chat', s.cooldowns?.chat);
   set('eco-cd-like', s.cooldowns?.like);
-  set('music-provider', s.musicProvider || 'youtube');
-  set('music-song-cost', s.songRequestCost || 0);
-  set('music-skip-cost', s.skipCost || 0);
 }
 
 document.getElementById('eco-save')?.addEventListener('click', () => {
