@@ -78,7 +78,7 @@ function addMessage(nickname, message, type) {
 function connectWS() {
   let ws;
   const port = window.__bridgePort || 8765;
-  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl(port)); } catch(e) { return; }
   ws.onopen = () => console.log('[CHAT-OVERLAY] Connected');
   ws.onmessage = (e) => {
     try {

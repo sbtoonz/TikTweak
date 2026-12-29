@@ -83,7 +83,7 @@ let sparkles = [];
 // --- WebSocket ---
 let ws;
 function connect() {
-  ws = new WebSocket('ws://localhost:8765');
+  ws = new WebSocket(window.__bridgeWsUrl());
   ws.onopen = () => console.log('[BUBBLES] WebSocket connected');
   ws.onmessage = e => {
     try {

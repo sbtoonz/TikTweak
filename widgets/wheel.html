@@ -123,7 +123,7 @@ function broadcast(data) { if (ws?.readyState === 1) ws.send(JSON.stringify(data
 
 function connectWS() {
   const port = window.__bridgePort || 8765;
-  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl(port)); } catch(e) { return; }
   ws.onmessage = (e) => {
     try {
       const msg = JSON.parse(e.data);

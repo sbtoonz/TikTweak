@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TikTweak — Media Reactions</title>
+<script src="config.js"></script>
+<script src="theme.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:transparent;overflow:hidden;width:1920px;height:1080px}
+
+#player{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;z-index:999;
+  transition:opacity .3s ease;
+}
+#player.active{opacity:1}
+#player.fade-out{opacity:0}
+
+#player img, #player video{
+  max-width:100%;max-height:100%;object-fit:contain;
+}
+
+/* Optional background dim */
+#player.dim{background:rgba(0,0,0,0.4)}
+</style>
+</head>
+<body>
+
+<div id="player">
+  <img id="img-el" style="display:none">
+  <video id="vid-el" style="display:none" muted playsinline></video>
+</div>
+
+<script>
+/*
+  MEDIA REACTIONS
+  ───────────────
+  Drop files in a reactions/ folder named by trigger:
+
+    reactions/follow.gif
+    reactions/subscribe.mp4
+    reactions/gift-rose.webm
+    reactions/gift-lion.gif
+    reactions/gift-heart-me.webp
+    reactions/like-1000.mp4
+    reactions/like-5000.gif
+
+  Gift files: "gift-{name}.ext" (lowercase, spaces→hyphens)
+  Like milestones: "like-{count}.ext" checked at 1000, 5000, 10000, 50000
+  Supported: .gif .webp .apng .png .mp4 .webm
+
+  Config (optional, via config.js or theme.js THEME.widgets.mediaReactions):
+    duration: seconds to show images (default 5, videos play to end)
+    dim: true/false dim background (default false)
+*/
+
+const CFG = (window.THEME?.widgets?.mediaReactions) || {};
+const DURATION = (CFG.duration || 5) * 1000;
+const DIM = CFG.dim || false;
+const REACTIONS_PATH = 'reactions/';
+const EXTS = ['.gif', '.webm', '.mp4', '.webp', '.apng', '.png'];
+const LIKE_THRESHOLDS = [1000, 5000, 10000, 50000, 100000];
+
+const player = document.getElementById('player');
+const imgEl = document.getElementById('img-el');
+const vidEl = document.getElementById('vid-el');
+
+if (DIM) player.classList.add('dim');
+
+let queue = [];
+let playing = false;
+let totalLikes = 0;
+let lastLikeMilestone = 0;
+
+// Cache which files exist so we don't spam 404s
+const fileCache = new Map(); // name -> url or false
+
+async function checkFile(name) {
+  if (fileCache.has(name)) return fileCache.get(name);
+  for (const ext of EXTS) {
+    const url = REACTIONS_PATH + name + ext;
+    try {
+      const r = await fetch(url, { method: 'HEAD' });
+      if (r.ok) {
+        fileCache.set(name, url);
+        return url;
+      }
+    } catch {}
+  }
+  fileCache.set(name, false);
+  return false;
+}
+
+function isVideo(url) {
+  return url.endsWith('.mp4') || url.endsWith('.webm');
+}
+
+async function playMedia(url) {
+  if (!url) return;
+  playing = true;
+
+  if (isVideo(url)) {
+    imgEl.style.display = 'none';
+    vidEl.style.display = 'block';
+    vidEl.src = url;
+    vidEl.currentTime = 0;
+    player.classList.add('active');
+    player.classList.remove('fade-out');
+
+    try {
+      await vidEl.play();
+    } catch(e) {
+      console.log('[REACTIONS] Video play failed:', e.message);
+    }
+
+    vidEl.onended = () => hideAndNext();
+    // Safety timeout in case video is long
+    setTimeout(() => { if (playing) hideAndNext(); }, 30000);
+  } else {
+    vidEl.style.display = 'none';
+    imgEl.style.display = 'block';
+    imgEl.src = url;
+    player.classList.add('active');
+    player.classList.remove('fade-out');
+
+    setTimeout(() => hideAndNext(), DURATION);
+  }
+}
+
+function hideAndNext() {
+  player.classList.add('fade-out');
+  player.classList.remove('active');
+  vidEl.pause();
+  setTimeout(() => {
+    imgEl.style.display = 'none';
+    vidEl.style.display = 'none';
+    imgEl.src = '';
+    vidEl.src = '';
+    playing = false;
+    if (queue.length) playMedia(queue.shift());
+  }, 400);
+}
+
+async function trigger(name) {
+  const url = await checkFile(name);
+  if (!url) return;
+  if (playing) {
+    queue.push(url);
+  } else {
+    playMedia(url);
+  }
+}
+
+// WebSocket
+function connectWS() {
+  const wsUrl = window.__wsUrl || (window.__bridgeWsUrl ? window.__bridgeWsUrl() : 'ws://localhost:8765');
+  let ws;
+  try { ws = new WebSocket(wsUrl); } catch { return; }
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      const type = msg.type || msg.event;
+
+      if (type === 'gift') {
+        const name = (msg.giftName || '').toLowerCase().replace(/\s+/g, '-');
+        if (name) trigger('gift-' + name);
+      }
+
+      if (type === 'follow') {
+        trigger('follow');
+      }
+
+      if (type === 'subscribe') {
+        trigger('subscribe');
+      }
+
+      if (type === 'share') {
+        trigger('share');
+      }
+
+      if (type === 'like') {
+        const count = msg.totalLikeCount || msg.count || msg.likeCount || 0;
+        if (count > totalLikes) totalLikes = count;
+        for (const threshold of LIKE_THRESHOLDS) {
+          if (totalLikes >= threshold && lastLikeMilestone < threshold) {
+            lastLikeMilestone = threshold;
+            trigger('like-' + threshold);
+          }
+        }
+      }
+
+    } catch {}
+  };
+
+  ws.onclose = () => setTimeout(connectWS, 3000);
+  ws.onerror = () => {};
+}
+
+connectWS();
+console.log('[REACTIONS] Media reactions ready. Drop files in reactions/ folder.');
+</script>
+</body>
+</html>

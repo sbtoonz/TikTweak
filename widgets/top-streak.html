@@ -119,7 +119,7 @@ render(false);
 
 function connectWS() {
   let ws;
-  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl()); } catch(e) { return; }
   ws.onopen = () => console.log('[TOP-STREAK] WS connected');
   ws.onmessage = (e) => {
     try {

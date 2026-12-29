@@ -161,7 +161,7 @@
 <div class="log" id="log"></div>
 
 <script>
-const WS_URL = 'ws://localhost:8765';
+const WS_URL = window.__bridgeWsUrl ? window.__bridgeWsUrl() : 'ws://localhost:8765';
 let ws;
 const log = document.getElementById('log');
 const statusEl = document.getElementById('status');
@@ -172,7 +172,7 @@ function connect() {
   ws.onopen = () => {
     statusEl.className = 'status connected';
     statusText.textContent = 'Connected to bridge';
-    addLog('Connected to ws://localhost:8765');
+    addLog('Connected to bridge');
   };
   ws.onclose = () => {
     statusEl.className = 'status disconnected';

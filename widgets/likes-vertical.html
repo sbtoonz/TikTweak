@@ -91,7 +91,7 @@ function spawnHearts(count) {
 
 let ws;
 function connect() {
-  ws = new WebSocket('ws://localhost:8765');
+  ws = new WebSocket(window.__bridgeWsUrl());
   ws.onopen = () => console.log('[LIKES] Connected');
   ws.onmessage = e => {
     try {

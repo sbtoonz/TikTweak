@@ -115,7 +115,7 @@ if (saved) { remaining = saved.remaining || 0; render(); }
 function connectWS() {
   let ws;
   const port = window.__bridgePort || 8765;
-  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl(port)); } catch(e) { return; }
   ws.onmessage = (e) => {
     try {
       const msg = JSON.parse(e.data);

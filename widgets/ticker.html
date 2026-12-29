@@ -145,7 +145,7 @@ function addLiveEvent(ev){
 // WebSocket
 let ws;
 function connect(){
-  ws=new WebSocket('ws://localhost:8765');
+  ws=new WebSocket(window.__bridgeWsUrl());
   ws.onmessage=e=>{
     try{
       const ev=JSON.parse(e.data);

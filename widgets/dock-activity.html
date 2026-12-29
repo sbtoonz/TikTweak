@@ -90,7 +90,7 @@ document.getElementById('feed').addEventListener('scroll', function() {
 });
 
 function connectWS() {
-  const ws = new WebSocket('ws://localhost:8765');
+  const ws = new WebSocket(window.__bridgeWsUrl());
   ws.onopen = () => { document.getElementById('dot').classList.add('on'); };
   ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 3000); };
   ws.onerror = () => ws.close();

@@ -291,7 +291,7 @@
   // WebSocket
   function connectWS() {
     let ws;
-    try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { setTimeout(connectWS, 5000); return; }
+    try { ws = new WebSocket(window.__bridgeWsUrl()); } catch(e) { setTimeout(connectWS, 5000); return; }
     ws.onmessage = (evt) => {
       try {
         const data = JSON.parse(evt.data);

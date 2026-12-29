@@ -160,7 +160,7 @@ const followTimestamps = [];
 
 function connectWS() {
   let ws;
-  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl()); } catch(e) { return; }
 
   ws.onmessage = (e) => {
     try {

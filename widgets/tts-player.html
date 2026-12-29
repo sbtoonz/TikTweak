@@ -44,7 +44,7 @@ function process() {
 
 let ws, reconnectTimer;
 function connect() {
-  try { ws = new WebSocket('ws://localhost:8765'); } catch(e) { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl()); } catch(e) { return; }
   ws.onopen = () => console.log('[TTS-PLAYER] Connected');
   ws.onmessage = (e) => {
     try {

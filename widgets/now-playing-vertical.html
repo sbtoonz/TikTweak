@@ -250,7 +250,7 @@ if (params.get('autohide') === 'true') {
 // WebSocket
 (function connectWS() {
   let ws;
-  try { ws = new WebSocket('ws://localhost:8765'); } catch { return; }
+  try { ws = new WebSocket(window.__bridgeWsUrl()); } catch { return; }
   ws.onmessage = (e) => {
     try {
       const d = JSON.parse(e.data);

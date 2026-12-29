@@ -269,7 +269,7 @@ const seenGifts=new Set();
 
 function connectWS(){
   let ws;
-  try{ws=new WebSocket('ws://localhost:8765')}catch(e){setTimeout(connectWS,5000);return}
+  try{ws=new WebSocket(window.__bridgeWsUrl())}catch(e){setTimeout(connectWS,5000);return}
   ws.onopen=()=>console.log('[MEGA] WS connected');
   ws.onmessage=(e)=>{
     try{

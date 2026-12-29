@@ -151,8 +151,9 @@ function connectWS() {
   if (ws) { try { ws.onclose = null; ws.close(); } catch(_) {} }
   clearInterval(pingInterval);
 
+  const host = window.__bridgeHost || window.location.hostname || 'localhost';
   const port = window.__bridgePort || 8765;
-  try { ws = new WebSocket('ws://localhost:' + port); } catch(e) { return; }
+  try { ws = new WebSocket(`ws://${host}:${port}`); } catch(e) { return; }
 
   ws.onopen = () => {
     console.log('[MUSIC] Connected to bridge');

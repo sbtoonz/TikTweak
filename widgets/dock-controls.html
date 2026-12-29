@@ -147,7 +147,7 @@ document.getElementById('btn-wheel').addEventListener('click', () => wsSend({ ty
 document.getElementById('btn-reset').addEventListener('click', () => wsSend({ type: 'resetAll' }));
 
 function connectWS() {
-  ws = new WebSocket('ws://localhost:8765');
+  ws = new WebSocket(window.__bridgeWsUrl());
   ws.onopen = () => document.getElementById('dot').classList.add('on');
   ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 3000); };
   ws.onerror = () => ws.close();

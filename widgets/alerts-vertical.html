@@ -496,7 +496,7 @@ function giftKey(d) { return `${d.nickname||d.username}_${d.giftName}_${d.repeat
 let ws, reconnectTimer;
 
 function connect() {
-  ws = new WebSocket('ws://localhost:8765');
+  ws = new WebSocket(window.__bridgeWsUrl());
 
   ws.onopen = () => console.log('[WS] Connected');
 

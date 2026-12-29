@@ -87,7 +87,7 @@ const names = ['CyberWolf','NeonGhost','PixelQueen','ShadowFox','StarDust','Moon
 const rName = () => names[Math.floor(Math.random()*names.length)];
 
 function connect() {
-  ws = new WebSocket('ws://localhost:8765');
+  ws = new WebSocket(window.__bridgeWsUrl());
   ws.onopen = () => document.getElementById('status').textContent = 'Connected to bridge';
   ws.onmessage = (e) => {
     try {
