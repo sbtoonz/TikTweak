@@ -1,11 +1,20 @@
 import { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import { colors } from '../lib/theme';
 import { loadCredentials, saveCredentials } from '../lib/auth';
 
+function guessServerUrl() {
+  // In dev, Expo's debuggerHost is "192.168.x.x:8081" — same machine runs TikTweak on :3000
+  const debugHost = Constants.expoConfig?.hostUri || Constants.manifest2?.extra?.expoGo?.debuggerHost || '';
+  const ip = debugHost.split(':')[0];
+  if (ip && ip !== 'localhost' && ip !== '127.0.0.1') return `http://${ip}:3000`;
+  return 'http://localhost:3000';
+}
+
 export default function LoginScreen() {
-  const [server, setServer] = useState('http://localhost:3000');
+  const [server, setServer] = useState(guessServerUrl);
   const [username, setUsername] = useState('');
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
