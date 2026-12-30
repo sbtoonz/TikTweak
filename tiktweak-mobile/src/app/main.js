@@ -5,7 +5,7 @@ import { useLocalSearchParams, router } from 'expo-router';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { colors } from '../lib/theme';
 import { useStore, useDispatch } from '../lib/store';
-import { connect, disconnect, send, setDispatch, setOnSkip, skipTTS } from '../lib/connection';
+import { connect, disconnect, send, setDispatch, setOnSkip, skipTTS, startBridge, stopBridge } from '../lib/connection';
 import { clearCredentials } from '../lib/auth';
 
 export default function MainScreen() {
@@ -15,6 +15,8 @@ export default function MainScreen() {
   const playerRef = useRef(null);
   const [tab, setTab] = useState('music');
   const [playerReady, setPlayerReady] = useState(false);
+  const [bridgeRunning, setBridgeRunning] = useState(false);
+  const [bridgeLoading, setBridgeLoading] = useState(false);
 
   useEffect(() => {
     setDispatch(dispatch);
@@ -41,6 +43,24 @@ export default function MainScreen() {
     send({ type: 'musicVolume', volume: Math.round(val) });
   };
 
+  const handleStartBridge = async () => {
+    setBridgeLoading(true);
+    try {
+      const res = await startBridge(username);
+      if (res.ok) setBridgeRunning(true);
+    } catch {}
+    setBridgeLoading(false);
+  };
+
+  const handleStopBridge = async () => {
+    setBridgeLoading(true);
+    try {
+      await stopBridge();
+      setBridgeRunning(false);
+    } catch {}
+    setBridgeLoading(false);
+  };
+
   const handleDisconnect = async () => {
     disconnect();
     await clearCredentials();
@@ -60,6 +80,23 @@ export default function MainScreen() {
             <Text style={s.disconnect}>Disconnect</Text>
           </TouchableOpacity>
         </View>
+      </View>
+
+      {/* Bridge Control */}
+      <View style={s.bridgeRow}>
+        <Text style={s.bridgeLabel}>Bridge</Text>
+        {bridgeRunning ? (
+          <TouchableOpacity style={s.bridgeStop} onPress={handleStopBridge} disabled={bridgeLoading}>
+            <Text style={s.bridgeStopText}>{bridgeLoading ? '...' : 'Stop'}</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity style={s.bridgeStart} onPress={handleStartBridge} disabled={bridgeLoading}>
+            <Text style={s.bridgeStartText}>{bridgeLoading ? 'Connecting...' : 'Start Bridge'}</Text>
+          </TouchableOpacity>
+        )}
+        <Text style={[s.bridgeStatus, bridgeRunning ? s.bridgeStatusOn : null]}>
+          {bridgeRunning ? 'Running' : 'Stopped'}
+        </Text>
       </View>
 
       {/* Hidden YouTube Player */}
@@ -185,6 +222,15 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotOn: { backgroundColor: colors.green },
   dotOff: { backgroundColor: colors.red },
+
+  bridgeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  bridgeLabel: { fontSize: 14, color: colors.text, fontWeight: '600' },
+  bridgeStart: { backgroundColor: colors.neon, borderRadius: 6, paddingVertical: 6, paddingHorizontal: 14 },
+  bridgeStartText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  bridgeStop: { borderWidth: 1, borderColor: colors.red, borderRadius: 6, paddingVertical: 6, paddingHorizontal: 14 },
+  bridgeStopText: { color: colors.red, fontWeight: '600', fontSize: 13 },
+  bridgeStatus: { fontSize: 12, color: colors.dim, flex: 1, textAlign: 'right' },
+  bridgeStatusOn: { color: colors.green },
   disconnect: { color: colors.dim, fontSize: 13 },
 
   ytHidden: { position: 'absolute', top: -9999, width: 1, height: 1, opacity: 0 },

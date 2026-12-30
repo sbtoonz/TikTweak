@@ -126,10 +126,15 @@ router.get('/logout', (req, res) => {
 });
 
 function requireAuth(req, res, next) {
-  if (!req.session.userId) {
-    return res.status(401).json({ error: 'Not authenticated' });
+  if (req.session.userId) return next();
+  // Fall back to Bearer token (widget token) for mobile app
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) {
+    const token = auth.slice(7);
+    const user = queries.getUserByToken.get(token);
+    if (user) { req.session.userId = user.id; req.session.username = user.username; return next(); }
   }
-  next();
+  return res.status(401).json({ error: 'Not authenticated' });
 }
 
 function loadPlan(req, res, next) {

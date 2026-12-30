@@ -1,4 +1,5 @@
-import { Audio } from 'expo-av';
+let Audio = null;
+try { Audio = require('expo-av').Audio; } catch {}
 
 let ws = null;
 let pingTimer = null;
@@ -14,6 +15,8 @@ export function setOnSkip(fn) { onSkip = fn; }
 
 export function connect(serverUrl, username, token) {
   disconnect();
+  _serverUrl = serverUrl.replace(/\/$/, '');
+  _token = token;
 
   const proto = serverUrl.startsWith('https') ? 'wss' : 'ws';
   const host = serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
@@ -43,6 +46,25 @@ export function connect(serverUrl, username, token) {
   };
 
   ws.onerror = () => ws?.close();
+}
+
+let _serverUrl = '';
+let _token = '';
+
+export async function startBridge(username) {
+  const res = await fetch(`${_serverUrl}/api/bridge/start`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${_token}`, 'Content-Type': 'application/json' },
+  });
+  return res.json();
+}
+
+export async function stopBridge() {
+  const res = await fetch(`${_serverUrl}/api/bridge/stop`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${_token}` },
+  });
+  return res.json();
 }
 
 export function disconnect() {
@@ -95,6 +117,7 @@ async function processTTSQueue() {
   ttsPlaying = true;
   const { b64 } = ttsQueue.shift();
   try {
+    if (!Audio) { ttsPlaying = false; return; }
     await Audio.setAudioModeAsync({ staysActiveInBackground: true, playsInSilentModeIOS: true });
     const { sound } = await Audio.Sound.createAsync({ uri: 'data:audio/wav;base64,' + b64 });
     currentSound = sound;
