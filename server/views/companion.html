@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0514">
+<title>TikTweak Companion</title>
+<style>
+:root { --neon:#b44dff; --accent:#ff44cc; --green:#44ffaa; --gold:#ffd700; --text:#e0d0f0; --dim:#9080a8; --bg:#0a0514; --card:#140a24; --border:#2a1a3e; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:-apple-system,system-ui,sans-serif; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
+
+.header { padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); }
+.header h1 { font-size:18px; font-weight:700; background:linear-gradient(135deg,var(--neon),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.status { font-size:11px; padding:4px 10px; border-radius:12px; font-weight:600; letter-spacing:1px; }
+.status.off { background:#3a1a1a; color:#ff4444; }
+.status.on { background:#1a3a1a; color:#44ff44; }
+
+.activate { display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+.activate button { padding:16px 40px; border:none; border-radius:12px; background:linear-gradient(135deg,var(--neon),var(--accent)); color:#fff; font-size:18px; font-weight:700; cursor:pointer; }
+.activate.hidden { display:none; }
+
+.now-playing { padding:20px; border-bottom:1px solid var(--border); }
+.np-label { font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+.np-title { font-size:20px; font-weight:700; color:#fff; margin-bottom:4px; }
+.np-meta { font-size:14px; color:var(--dim); }
+.np-requester { font-size:13px; color:var(--green); margin-top:6px; }
+.np-empty { color:var(--dim); font-style:italic; }
+
+.controls { display:flex; gap:12px; padding:16px 20px; border-bottom:1px solid var(--border); align-items:center; }
+.btn { padding:10px 20px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); font-size:14px; font-weight:600; cursor:pointer; }
+.btn:active { background:var(--border); }
+.btn.skip { border-color:var(--accent); color:var(--accent); }
+.volume { flex:1; }
+.volume input { width:100%; accent-color:var(--neon); }
+.vol-label { font-size:12px; color:var(--dim); text-align:center; display:block; margin-top:4px; }
+
+.queue { padding:16px 20px; border-bottom:1px solid var(--border); }
+.queue h3 { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+.queue-item { padding:8px 0; border-bottom:1px solid rgba(42,26,62,0.3); font-size:14px; }
+.queue-item .qi-title { color:#fff; }
+.queue-item .qi-by { color:var(--dim); font-size:12px; }
+.queue-empty { color:var(--dim); font-style:italic; font-size:14px; }
+
+.tts-section { padding:16px 20px; border-bottom:1px solid var(--border); }
+.tts-section h3 { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+.tts-toggle { display:flex; align-items:center; gap:12px; }
+.tts-toggle label { font-size:14px; }
+.tts-status { font-size:12px; color:var(--dim); margin-top:4px; }
+.tts-speaking { font-size:13px; color:var(--gold); padding:6px 0; }
+
+.chat-log { flex:1; overflow-y:auto; padding:12px 20px; }
+.chat-log h3 { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--dim); margin-bottom:8px; position:sticky; top:0; background:var(--bg); padding:4px 0; }
+.chat-msg { padding:4px 0; font-size:14px; line-height:1.4; }
+.chat-msg .name { color:var(--neon); font-weight:600; }
+.chat-msg .bot { color:var(--gold); font-weight:600; }
+
+#yt-player { position:absolute; top:-9999px; width:1px; height:1px; opacity:0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>TikTweak</h1>
+  <span class="status off" id="status">Offline</span>
+</div>
+
+<div class="activate" id="activate">
+  <button id="activate-btn">Tap to Enable Audio</button>
+</div>
+
+<div class="now-playing" id="now-playing">
+  <div class="np-label">NOW PLAYING</div>
+  <div class="np-empty" id="np-empty">Waiting for song requests...</div>
+  <div class="np-title" id="np-title" style="display:none"></div>
+  <div class="np-meta" id="np-meta" style="display:none"></div>
+  <div class="np-requester" id="np-requester" style="display:none"></div>
+</div>
+
+<div class="controls">
+  <button class="btn skip" id="btn-skip">Skip</button>
+  <div class="volume">
+    <input type="range" id="volume" min="0" max="100" value="50">
+    <span class="vol-label" id="vol-label">50%</span>
+  </div>
+</div>
+
+<div class="queue" id="queue-section">
+  <h3>Queue</h3>
+  <div id="queue-list"><div class="queue-empty">Empty</div></div>
+</div>
+
+<div class="tts-section">
+  <h3>Text-to-Speech</h3>
+  <div class="tts-toggle">
+    <input type="checkbox" id="tts-on">
+    <label for="tts-on">TTS</label>
+    <span class="tts-status" id="tts-status">—</span>
+  </div>
+  <div class="tts-speaking" id="tts-speaking"></div>
+</div>
+
+<div class="chat-log" id="chat-log">
+  <h3>Chat</h3>
+</div>
+
+<div id="yt-player"></div>
+
+<script>
+const queue = [];
+let playing = false;
+let activated = false;
+let volume = 50;
+let apiReady = false;
+let ws = null;
+let ttsAudioQueue = [];
+let ttsPlaying = false;
+
+// YouTube IFrame API
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+window.onYouTubeIframeAPIReady = () => { apiReady = true; playNext(); };
+
+document.getElementById('activate-btn').addEventListener('click', () => {
+  activated = true;
+  document.getElementById('activate').classList.add('hidden');
+  playNext();
+});
+
+function playNext() {
+  const container = document.getElementById('yt-player');
+  container.innerHTML = '<div id="yt-inner"></div>';
+
+  if (!activated || !queue.length || !apiReady) {
+    playing = false;
+    if (!queue.length) {
+      document.getElementById('np-empty').style.display = '';
+      document.getElementById('np-title').style.display = 'none';
+      document.getElementById('np-meta').style.display = 'none';
+      document.getElementById('np-requester').style.display = 'none';
+    }
+    renderQueue();
+    return;
+  }
+
+  playing = true;
+  const item = queue.shift();
+
+  document.getElementById('np-empty').style.display = 'none';
+  document.getElementById('np-title').style.display = '';
+  document.getElementById('np-title').textContent = item.title || '—';
+  document.getElementById('np-meta').style.display = '';
+  document.getElementById('np-meta').textContent = item.channel || '';
+  document.getElementById('np-requester').style.display = '';
+  document.getElementById('np-requester').textContent = 'requested by ' + (item.nickname || '—');
+  renderQueue();
+
+  let watchdog;
+  new YT.Player('yt-inner', {
+    height: '1', width: '1',
+    videoId: item.videoId,
+    playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
+    events: {
+      onReady: (e) => { e.target.setVolume(volume); watchdog = setTimeout(playNext, 15000); },
+      onStateChange: (e) => {
+        if (e.data === YT.PlayerState.PLAYING) { clearTimeout(watchdog); watchdog = setTimeout(playNext, 10 * 60 * 1000); }
+        if (e.data === YT.PlayerState.ENDED) playNext();
+      },
+      onError: () => playNext(),
+    }
+  });
+}
+
+function renderQueue() {
+  const el = document.getElementById('queue-list');
+  if (!queue.length) { el.innerHTML = '<div class="queue-empty">Empty</div>'; return; }
+  el.innerHTML = queue.map(q => `<div class="queue-item"><span class="qi-title">${esc(q.title)}</span><br><span class="qi-by">${esc(q.channel)} — ${esc(q.nickname)}</span></div>`).join('');
+}
+
+// TTS
+function playTTSAudio(b64, nickname, message) {
+  ttsAudioQueue.push({ b64, nickname, message });
+  processTTSQueue();
+}
+
+function processTTSQueue() {
+  if (ttsPlaying || !ttsAudioQueue.length) return;
+  ttsPlaying = true;
+  const { b64, nickname, message } = ttsAudioQueue.shift();
+  document.getElementById('tts-speaking').textContent = nickname + ': ' + message;
+  const audio = new Audio('data:audio/wav;base64,' + b64);
+  audio.volume = volume / 100;
+  audio.onended = audio.onerror = () => {
+    ttsPlaying = false;
+    document.getElementById('tts-speaking').textContent = '';
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'ttsPlaybackDone' }));
+    setTimeout(processTTSQueue, 200);
+  };
+  audio.play().catch(() => { ttsPlaying = false; processTTSQueue(); });
+}
+
+// WebSocket
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const path = '/ws/' + encodeURIComponent(USERNAME) + '?key=' + encodeURIComponent(KEY);
+  const url = proto + '//' + location.host + path;
+  try { ws = new WebSocket(url); } catch(e) { return; }
+
+  ws.onopen = () => {
+    document.getElementById('status').className = 'status on';
+    document.getElementById('status').textContent = 'Live';
+    setInterval(() => { if (ws.readyState === 1) ws.send('{"type":"ping"}'); }, 30000);
+  };
+
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ytPlay') { queue.push(msg); if (!playing) playNext(); else renderQueue(); }
+      if (msg.type === 'musicSkip') playNext();
+      if (msg.type === 'musicVolume') {
+        volume = msg.volume || 50;
+        document.getElementById('volume').value = volume;
+        document.getElementById('vol-label').textContent = volume + '%';
+      }
+      if (msg.type === 'ttsAudio' && document.getElementById('tts-on').checked) {
+        playTTSAudio(msg.audio, msg.nickname, msg.message);
+      }
+      if (msg.type === 'ttsStatus') {
+        document.getElementById('tts-status').textContent = msg.ready ? 'Engine ready' : 'Loading...';
+      }
+      if (msg.type === 'chat') addChat(msg.nickname, msg.message, false);
+      if (msg.type === 'chatbotReply') addChat('Bot', msg.message, true);
+    } catch(_) {}
+  };
+
+  ws.onclose = () => {
+    document.getElementById('status').className = 'status off';
+    document.getElementById('status').textContent = 'Offline';
+    setTimeout(connectWS, 3000);
+  };
+  ws.onerror = () => ws.close();
+}
+
+// Controls
+document.getElementById('btn-skip').addEventListener('click', () => {
+  if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'musicSkip' }));
+  playNext();
+});
+
+document.getElementById('volume').addEventListener('input', (e) => {
+  volume = parseInt(e.target.value);
+  document.getElementById('vol-label').textContent = volume + '%';
+  if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'musicVolume', volume }));
+  try { document.querySelector('#yt-player iframe')?.contentWindow?.postMessage('{"event":"command","func":"setVolume","args":[' + volume + ']}', '*'); } catch(_) {}
+});
+
+function addChat(name, msg, isBot) {
+  const log = document.getElementById('chat-log');
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<span class="${isBot ? 'bot' : 'name'}">${esc(name)}</span>: ${esc(msg)}`;
+  log.appendChild(div);
+  if (log.children.length > 100) log.removeChild(log.children[1]);
+  log.scrollTop = log.scrollHeight;
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// Get username and key from URL
+const params = new URLSearchParams(location.search);
+const USERNAME = params.get('u') || '';
+const KEY = params.get('key') || '';
+if (USERNAME && KEY) connectWS();
+else document.getElementById('status').textContent = 'No credentials';
+</script>
+</body>
+</html>

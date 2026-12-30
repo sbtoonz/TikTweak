@@ -133,6 +133,7 @@ app.get('/u/:username/:widget', loadPlan, (req, res) => {
 });
 
 // Clean URLs
+app.get('/companion', (req, res) => res.sendFile(path.join(__dirname, 'views', 'companion.html')));
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'views', 'dashboard.html')));
 
 // Static assets (theme.js, gift_images, etc)
