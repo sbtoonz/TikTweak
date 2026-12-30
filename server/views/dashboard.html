@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTweak — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;600&family=Share+Tech+Mono&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0514;--surface:#140a24;--surface2:#1c1030;--border:#2a1a3e;--neon:#b44dff;--neon-bright:#d580ff;--accent:#ff44cc;--text:#e0d0f0;--text-dim:#9080a8;--green:#44ffaa;--gold:#ffd700;--red:#ff4466;--font:Inter,system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex}
+a{color:var(--neon-bright);text-decoration:none}
+
+/* Sidebar */
+.sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:20px 0;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:10}
+.sidebar .brand{font-size:1.4rem;font-weight:700;padding:0 20px 24px;background:linear-gradient(135deg,var(--neon-bright),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sidebar nav{flex:1}
+.sidebar nav a{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--text-dim);font-size:.9rem;font-weight:500;transition:all .15s;border-left:3px solid transparent}
+.sidebar nav a:hover{color:var(--text);background:rgba(180,77,255,.06)}
+.sidebar nav a.active{color:var(--neon-bright);border-left-color:var(--neon);background:rgba(180,77,255,.1)}
+.sidebar nav a .icon{width:18px;text-align:center;font-size:1rem}
+.sidebar .user-info{padding:16px 20px;border-top:1px solid var(--border);font-size:.85rem;color:var(--text-dim)}
+.sidebar .user-info .name{color:var(--text);font-weight:600;margin-bottom:2px}
+.sidebar .user-info .plan-badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:4px;font-weight:600;text-transform:uppercase;margin-top:4px}
+.badge-free{background:rgba(68,255,170,.15);color:var(--green)}
+.badge-pro{background:rgba(255,215,0,.15);color:var(--gold)}
+
+/* Main */
+.main{margin-left:220px;flex:1;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 28px;border-bottom:1px solid var(--border)}
+.topbar h1{font-size:1.3rem;font-weight:600}
+.topbar .actions{display:flex;gap:8px;align-items:center}
+
+.content{padding:28px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* Cards and panels */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:20px}
+.panel h3{font-size:1rem;color:var(--neon-bright);margin-bottom:12px;font-weight:600}
+.panel p.desc{color:var(--text-dim);font-size:.85rem;margin-bottom:14px}
+
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.row>.panel{flex:1;min-width:280px}
+
+/* Forms */
+label{display:block;font-size:.8rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;font-weight:500}
+input[type="text"],input[type="number"],select{width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.9rem;font-family:var(--font)}
+input:focus,select:focus{outline:none;border-color:var(--neon)}
+input[type="color"]{width:44px;height:34px;padding:2px;border:1px solid var(--border);border-radius:6px;background:var(--bg);cursor:pointer}
+
+.form-row{display:flex;gap:12px;margin-bottom:12px;align-items:flex-end;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.grow{flex:1;min-width:140px}
+
+/* Buttons */
+.btn{padding:9px 18px;border:none;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font)}
+.btn:hover{opacity:.88}
+.btn-primary{background:linear-gradient(135deg,var(--neon),var(--accent));color:#fff}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-danger{background:rgba(255,68,102,.2);color:var(--red);border:1px solid rgba(255,68,102,.3)}
+.btn-success{background:rgba(68,255,170,.2);color:var(--green);border:1px solid rgba(68,255,170,.3)}
+.btn-sm{padding:6px 12px;font-size:.8rem}
+.btn-icon{padding:6px 10px;font-size:1rem;line-height:1}
+
+/* Status indicators */
+.status-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+.status-dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.status-dot.off{background:var(--red);opacity:.5}
+
+/* Bridge log */
+.log-box{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;height:200px;overflow-y:auto;font-family:'Share Tech Mono',monospace;font-size:.8rem;color:var(--text-dim);line-height:1.6}
+.log-box .log-line{white-space:pre-wrap;word-break:break-all}
+.log-box .log-line.err{color:var(--red)}
+.log-box .log-line.ok{color:var(--green)}
+
+/* Widget list */
+.widget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.widget-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;transition:border-color .15s}
+.widget-card:hover{border-color:var(--neon)}
+.widget-card .wname{font-size:.9rem;font-weight:500}
+.widget-card .wbadge{font-size:.65rem;padding:2px 7px;border-radius:3px;font-weight:600;text-transform:uppercase;margin-left:8px}
+.widget-card .wactions{display:flex;gap:6px}
+.widget-card .wbtn{font-size:.75rem;color:var(--text-dim);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:5px 10px;cursor:pointer;transition:all .15s}
+.widget-card .wbtn:hover{border-color:var(--neon);color:var(--neon-bright)}
+
+/* Token display */
+.token-row{display:flex;gap:8px;align-items:center}
+.token-row code{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px 14px;font-size:.82rem;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Share Tech Mono',monospace}
+
+/* Color grid */
+.color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.color-item{display:flex;align-items:center;gap:10px}
+.color-item label{margin:0;min-width:0}
+.color-item .cname{font-size:.82rem;color:var(--text-dim)}
+
+/* Font selector */
+.font-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+
+/* Test panel */
+.test-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.test-btn{padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all .15s;font-size:.85rem;color:var(--text);font-family:var(--font);font-weight:500}
+.test-btn:hover{border-color:var(--neon);background:rgba(180,77,255,.1)}
+.test-btn .emoji{font-size:1.4rem;display:block;margin-bottom:4px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#0a0514;padding:10px 20px;border-radius:8px;font-weight:600;font-size:.9rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999}
+.toast.show{opacity:1}
+
+/* Loading */
+#loading{display:flex;align-items:center;justify-content:center;height:100vh;margin-left:220px;color:var(--text-dim);font-size:1.1rem}
+#err{display:none;text-align:center;padding:80px 20px;color:var(--accent);font-size:1.1rem}
+
+/* Mobile */
+@media(max-width:768px){
+  .sidebar{width:60px;padding:12px 0}
+  .sidebar .brand{font-size:.9rem;padding:0 8px 16px;text-align:center}
+  .sidebar nav a span:not(.icon){display:none}
+  .sidebar nav a{padding:12px 0;justify-content:center}
+  .sidebar .user-info{display:none}
+  .main{margin-left:60px}
+  .widget-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="loading">Loading...</div>
+<div id="err">Not logged in. <a href="/">Go home</a></div>
+
+<div class="sidebar" id="sidebar" style="display:none">
+  <div class="brand">TikTweak</div>
+  <nav>
+    <a href="#" class="active" data-tab="overview"><span class="icon">&#9632;</span><span>Overview</span></a>
+    <a href="#" data-tab="bridge"><span class="icon">&#9654;</span><span>Bridge</span></a>
+    <a href="#" data-tab="widgets"><span class="icon">&#9638;</span><span>Widgets</span></a>
+    <a href="#" data-tab="theme"><span class="icon">&#9734;</span><span>Theme</span></a>
+    <a href="#" data-tab="test"><span class="icon">&#9881;</span><span>Test Panel</span></a>
+  </nav>
+  <div class="user-info">
+    <div class="name" id="sidebar-name"></div>
+    <div><span class="plan-badge" id="sidebar-plan"></span></div>
+    <a href="/auth/logout" style="font-size:.8rem;color:var(--text-dim);margin-top:8px;display:inline-block">Sign out</a>
+  </div>
+</div>
+
+<div class="main" id="main-wrap" style="display:none">
+  <div class="topbar">
+    <h1 id="page-title">Overview</h1>
+    <div class="actions">
+      <span id="bridge-indicator"><span class="status-dot off"></span>Bridge offline</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- OVERVIEW -->
+    <div class="tab-content active" id="tab-overview">
+      <div class="row">
+        <div class="panel">
+          <h3>Account</h3>
+          <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+            <div>
+              <div style="font-size:1.1rem;font-weight:600" id="ov-name"></div>
+              <div style="font-size:.85rem;color:var(--text-dim)" id="ov-username"></div>
+            </div>
+          </div>
+          <div style="display:flex;gap:24px">
+            <div><label>Plan</label><span id="ov-plan" style="font-weight:600"></span></div>
+            <div><label>Bridge</label><span id="ov-bridge" style="font-weight:600"></span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Quick Start</h3>
+          <ol style="color:var(--text-dim);font-size:.9rem;padding-left:18px;line-height:2">
+            <li>Go to <strong>Bridge</strong> and start your connection</li>
+            <li>Go to <strong>Widgets</strong> and copy a widget URL</li>
+            <li>In OBS, add a <strong>Browser Source</strong> and paste the URL</li>
+            <li>Use the <strong>Test Panel</strong> to preview events</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Widget Token</h3>
+        <p class="desc">Your secret key for widget URLs. Keep this private — anyone with it can view your overlays.</p>
+        <div class="token-row">
+          <code id="token-display"></code>
+          <button class="btn btn-secondary btn-sm" onclick="copyToken()">Copy</button>
+          <button class="btn btn-danger btn-sm" onclick="regenToken()">Regenerate</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Mobile Companion</h3>
+        <p class="desc">Open this URL on your phone or tablet to use TikTweak as a music player + TTS speaker while you stream.</p>
+        <div class="token-row">
+          <code id="companion-url" style="cursor:pointer" onclick="copyCompanion()"></code>
+          <button class="btn btn-secondary btn-sm" onclick="copyCompanion()">Copy</button>
+        </div>
+        <p class="desc" style="margin-top:8px">Or use the TikTweak mobile app — enter the server URL, your username, and widget token to connect.</p>
+      </div>
+    </div>
+
+    <!-- BRIDGE -->
+    <div class="tab-content" id="tab-bridge">
+      <div class="panel">
+        <h3>Bridge Control</h3>
+        <p class="desc">The bridge connects to your TikTok Live stream and relays events to your widgets in real-time.</p>
+        <div class="form-row">
+          <div class="form-group grow">
+            <label>TikTok Username</label>
+            <input type="text" id="bridge-username" placeholder="your_tiktok_username">
+          </div>
+          <button class="btn btn-success" id="bridge-start-btn" onclick="startBridge()">Start Bridge</button>
+          <button class="btn btn-danger" id="bridge-stop-btn" onclick="stopBridge()" style="display:none">Stop Bridge</button>
+        </div>
+        <div style="margin-top:4px">
+          <span id="bridge-status-text" style="font-size:.85rem;color:var(--text-dim)">Not running</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Bridge Log</h3>
+        <div class="log-box" id="bridge-log">
+          <div class="log-line" style="color:var(--text-dim)">Bridge output will appear here...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIDGETS -->
+    <div class="tab-content" id="tab-widgets">
+      <div class="panel">
+        <h3>Free Widgets</h3>
+        <p class="desc">Copy these URLs into OBS Browser Source. Resolution: 1920x1080 for horizontal, 1080x1920 for vertical.</p>
+        <div class="widget-grid" id="free-widgets"></div>
+      </div>
+      <div class="panel">
+        <h3>Pro Widgets <span class="wbadge badge-pro" style="font-size:.7rem;padding:2px 8px;border-radius:4px">PRO</span></h3>
+        <p class="desc">Upgrade to Pro to unlock these widgets.</p>
+        <div class="widget-grid" id="pro-widgets"></div>
+      </div>
+    </div>
+
+    <!-- THEME -->
+    <div class="tab-content" id="tab-theme">
+      <div class="panel">
+        <h3>Colors</h3>
+        <p class="desc">Customize your overlay color scheme. Changes auto-save and apply to all widgets on refresh.</p>
+        <div class="color-grid" id="color-grid"></div>
+        <div style="margin-top:16px;display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="saveTheme()">Save Theme</button>
+          <button class="btn btn-secondary btn-sm" onclick="resetTheme()">Reset to Default</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Fonts</h3>
+        <div class="font-grid" id="font-grid"></div>
+        <div style="margin-top:16px">
+          <button class="btn btn-primary btn-sm" onclick="saveTheme()">Save Theme</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Preview</h3>
+        <div id="theme-preview" style="padding:20px;border-radius:8px;border:1px solid var(--border)">
+          <div style="font-family:var(--preview-heading,'Orbitron',sans-serif);font-size:1.3rem;font-weight:700;margin-bottom:8px" id="preview-heading">SAMPLE HEADING</div>
+          <div style="font-family:var(--preview-body,'Rajdhani',sans-serif);font-size:1rem;margin-bottom:8px" id="preview-body">This is body text showing your theme.</div>
+          <div style="font-family:var(--preview-mono,'Share Tech Mono',monospace);font-size:.85rem" id="preview-mono">monospace: 1234 events/sec</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEST PANEL -->
+    <div class="tab-content" id="tab-test">
+      <div class="panel">
+        <h3>Fire Test Events</h3>
+        <p class="desc">Send fake events to your widgets for testing. Bridge must be running.</p>
+        <div class="test-grid">
+          <button class="test-btn" onclick="fireTest('gift','rose',1,1)"><span class="emoji">🌹</span>Rose (1 coin)</button>
+          <button class="test-btn" onclick="fireTest('gift','TikTok Universe',34999,1)"><span class="emoji">🌌</span>Universe</button>
+          <button class="test-btn" onclick="fireTest('gift','Lion',29999,1)"><span class="emoji">🦁</span>Lion</button>
+          <button class="test-btn" onclick="fireTest('gift','Rose',1,500)"><span class="emoji">💐</span>500x Rose</button>
+          <button class="test-btn" onclick="fireTest('follow')"><span class="emoji">👤</span>Follow</button>
+          <button class="test-btn" onclick="fireTest('like',null,null,25)"><span class="emoji">❤️</span>25 Likes</button>
+          <button class="test-btn" onclick="fireTest('share')"><span class="emoji">🔗</span>Share</button>
+          <button class="test-btn" onclick="fireTest('chat','Hello TikTweak!')"><span class="emoji">💬</span>Chat</button>
+          <button class="test-btn" onclick="fireTest('subscribe')"><span class="emoji">⭐</span>Subscribe</button>
+          <button class="test-btn" onclick="fireTest('likeburst',null,null,1000)"><span class="emoji">🔥</span>1K Likes</button>
+          <button class="test-btn" onclick="fireTest('likeburst',null,null,5000)"><span class="emoji">💥</span>5K Likes</button>
+          <button class="test-btn" onclick="fireTest('likeburst',null,null,10000)"><span class="emoji">⚡</span>10K Likes</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Custom Event</h3>
+        <div class="form-row">
+          <div class="form-group grow">
+            <label>Event JSON</label>
+            <input type="text" id="custom-event" placeholder='{"type":"gift","giftName":"Rose","diamondCount":1,"repeatCount":1}'>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="fireCustom()">Send</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Widget Resets</h3>
+        <p class="desc">Reset counters and leaderboards on your active widgets.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="sendReset('resetGiftCounter')">Gift Counter</button>
+          <button class="btn btn-secondary btn-sm" onclick="sendReset('resetTopGift')">Top Gifter</button>
+          <button class="btn btn-secondary btn-sm" onclick="sendReset('resetTopStreak')">Top Streak</button>
+          <button class="btn btn-secondary btn-sm" onclick="sendReset('resetLikes')">Likes</button>
+          <button class="btn btn-secondary btn-sm" onclick="sendReset('resetAll')">Reset All</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FREE_WIDGETS = [
+  'alerts-vertical','alerts-horizontal','chat-overlay','chat-bubbles','chat-highlight','chat-highlight-vertical',
+  'gift-counter','follower-count','top-gift','top-streak','likes-vertical','moment-notify-vertical',
+  'sub-goal','sub-goal-vertical','hype-meter','emote-rain','emote-rain-vertical','scene-badges',
+  'stinger','stinger-portal','stinger-shatter','stinger-tunnel',
+  'starting-soon','vertical-starting-soon','brb','vertical-brb','chatting','vertical-chatting',
+  'gameplay','vertical-gameplay','vertical-ending','cam-border','ticker','countdown','clip-notify','overlay'
+];
+const PRO_WIDGETS = [
+  'tts-player','sound-alerts','music-player','now-playing','now-playing-vertical',
+  'wheel','subathon-timer','control-panel','dock-activity','dock-controls','dock-queue'
+];
+
+const DEFAULT_THEME = {
+  colorPrimary:'#b44dff', colorPrimaryBright:'#d580ff', colorPrimaryDim:'#7b2fba',
+  colorAccent:'#ff44cc', colorGold:'#ffd700', colorGreen:'#44ffaa',
+  colorText:'#e0d0f0', colorBg:'#0a0514',
+  fontHeading:'Orbitron', fontBody:'Rajdhani', fontMono:'Share Tech Mono'
+};
+
+const COLOR_LABELS = {
+  colorPrimary:'Primary', colorPrimaryBright:'Bright', colorPrimaryDim:'Dim',
+  colorAccent:'Accent', colorGold:'Gold', colorGreen:'Green',
+  colorText:'Text', colorBg:'Background'
+};
+
+const FONTS = ['Orbitron','Inter','Rajdhani','Share Tech Mono','Poppins','Montserrat','Bungee','Roboto Mono'];
+
+let state = {};
+let theme = { ...DEFAULT_THEME };
+let ws = null;
+
+async function load() {
+  try {
+    const r = await fetch('/api/me');
+    if (r.status === 401) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('err').style.display = 'block';
+      return;
+    }
+    state = await r.json();
+    if (state.config?.theme) theme = { ...DEFAULT_THEME, ...state.config.theme };
+    render();
+  } catch (e) {
+    document.getElementById('loading').textContent = 'Error: ' + e.message;
+  }
+}
+
+function render() {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('sidebar').style.display = 'flex';
+  document.getElementById('main-wrap').style.display = 'block';
+
+  const name = state.user.displayName || state.user.username;
+  document.getElementById('sidebar-name').textContent = name;
+  const planBadge = document.getElementById('sidebar-plan');
+  planBadge.textContent = state.plan;
+  planBadge.className = 'plan-badge badge-' + state.plan;
+
+  document.getElementById('ov-name').textContent = name;
+  document.getElementById('ov-username').textContent = '@' + state.user.username;
+  document.getElementById('ov-plan').textContent = state.plan.toUpperCase();
+  document.getElementById('ov-plan').style.color = state.plan === 'pro' ? 'var(--gold)' : 'var(--text-dim)';
+  updateBridgeUI();
+
+  document.getElementById('token-display').textContent = state.widgetToken;
+  updateCompanionUrl();
+  document.getElementById('bridge-username').value = state.user.username;
+
+  renderWidgets('free-widgets', FREE_WIDGETS, false);
+  renderWidgets('pro-widgets', PRO_WIDGETS, true);
+  renderColors();
+  renderFonts();
+  updatePreview();
+
+  connectWS();
+}
+
+function renderWidgets(containerId, widgets, isPro) {
+  const base = location.origin;
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  widgets.forEach(w => {
+    const url = `${base}/u/${state.user.username}/${w}.html?key=${state.widgetToken}`;
+    const locked = isPro && state.plan !== 'pro';
+    const d = document.createElement('div');
+    d.className = 'widget-card';
+    if (locked) d.style.opacity = '.5';
+    d.innerHTML = `
+      <div><span class="wname">${w}</span></div>
+      <div class="wactions">
+        <button class="wbtn" onclick="copyUrl('${url}')" ${locked?'disabled':''}>Copy URL</button>
+        <button class="wbtn" onclick="window.open('${url}','_blank')" ${locked?'disabled':''}>Preview</button>
+      </div>`;
+    el.appendChild(d);
+  });
+}
+
+function renderColors() {
+  const grid = document.getElementById('color-grid');
+  grid.innerHTML = '';
+  Object.entries(COLOR_LABELS).forEach(([key, label]) => {
+    const d = document.createElement('div');
+    d.className = 'color-item';
+    d.innerHTML = `<input type="color" value="${theme[key]}" data-key="${key}" onchange="onColor(this)"><span class="cname">${label}</span>`;
+    grid.appendChild(d);
+  });
+}
+
+function renderFonts() {
+  const grid = document.getElementById('font-grid');
+  grid.innerHTML = '';
+  [['fontHeading','Heading Font'],['fontBody','Body Font'],['fontMono','Mono Font']].forEach(([key,label]) => {
+    const d = document.createElement('div');
+    d.className = 'form-group';
+    d.innerHTML = `<label>${label}</label><select data-key="${key}" onchange="onFont(this)">
+      ${FONTS.map(f => `<option value="${f}" ${theme[key]===f?'selected':''}>${f}</option>`).join('')}
+    </select>`;
+    grid.appendChild(d);
+  });
+}
+
+function onColor(el) {
+  theme[el.dataset.key] = el.value;
+  updatePreview();
+}
+
+function onFont(el) {
+  theme[el.dataset.key] = el.value;
+  updatePreview();
+}
+
+function updatePreview() {
+  const p = document.getElementById('theme-preview');
+  p.style.background = theme.colorBg;
+  p.style.color = theme.colorText;
+  document.getElementById('preview-heading').style.fontFamily = `'${theme.fontHeading}',sans-serif`;
+  document.getElementById('preview-heading').style.color = theme.colorPrimary;
+  document.getElementById('preview-body').style.fontFamily = `'${theme.fontBody}',sans-serif`;
+  document.getElementById('preview-mono').style.fontFamily = `'${theme.fontMono}',monospace`;
+  document.getElementById('preview-mono').style.color = theme.colorAccent;
+}
+
+async function saveTheme() {
+  const config = { ...state.config, theme };
+  await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  state.config = config;
+  toast('Theme saved');
+}
+
+function resetTheme() {
+  theme = { ...DEFAULT_THEME };
+  renderColors();
+  renderFonts();
+  updatePreview();
+  toast('Theme reset to defaults — click Save to apply');
+}
+
+// Bridge
+function updateBridgeUI() {
+  const on = state.bridgeActive;
+  document.getElementById('bridge-indicator').innerHTML = `<span class="status-dot ${on?'on':'off'}"></span>${on?'Bridge online':'Bridge offline'}`;
+  document.getElementById('bridge-start-btn').style.display = on ? 'none' : '';
+  document.getElementById('bridge-stop-btn').style.display = on ? '' : 'none';
+  document.getElementById('bridge-status-text').textContent = on ? 'Connected to TikTok Live' : 'Not running';
+  document.getElementById('bridge-status-text').style.color = on ? 'var(--green)' : 'var(--text-dim)';
+  document.getElementById('ov-bridge').textContent = on ? 'Running' : 'Stopped';
+  document.getElementById('ov-bridge').style.color = on ? 'var(--green)' : 'var(--text-dim)';
+}
+
+async function startBridge() {
+  const username = document.getElementById('bridge-username').value.trim();
+  if (!username) return toast('Enter a username');
+  addLog('Starting bridge for @' + username + '...', 'ok');
+  try {
+    addLog('Sending POST /api/bridge/start...');
+    const r = await fetch('/api/bridge/start', { method: 'POST' });
+    addLog('Response: HTTP ' + r.status);
+    const text = await r.text();
+    addLog('Body: ' + text.slice(0, 200));
+    if (!r.ok) { addLog('Error: HTTP ' + r.status, 'err'); return; }
+    let d;
+    try { d = JSON.parse(text); } catch { addLog('Non-JSON response', 'err'); return; }
+    if (d.error) { addLog('Server error: ' + d.error, 'err'); return; }
+    state.bridgeActive = true;
+    updateBridgeUI();
+    addLog('Bridge started successfully', 'ok');
+    // Poll bridge status after a few seconds to check if it's still alive
+    setTimeout(async () => {
+      const me = await fetch('/api/me').then(r => r.json()).catch(() => null);
+      if (me && !me.bridgeActive) {
+        addLog('Bridge exited (TikTok connection failed — are you live?)', 'err');
+        state.bridgeActive = false;
+        updateBridgeUI();
+      }
+    }, 5000);
+  } catch (e) {
+    addLog('Fetch failed: ' + e.message, 'err');
+  }
+}
+
+async function stopBridge() {
+  try {
+    await fetch('/api/bridge/stop', { method: 'POST' });
+    state.bridgeActive = false;
+    updateBridgeUI();
+    addLog('Bridge stopped', 'err');
+  } catch (e) {
+    addLog('Error: ' + e.message, 'err');
+  }
+}
+
+function addLog(text, cls) {
+  const box = document.getElementById('bridge-log');
+  const line = document.createElement('div');
+  line.className = 'log-line' + (cls ? ' ' + cls : '');
+  line.textContent = new Date().toLocaleTimeString() + '  ' + text;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+// WebSocket
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws/${state.user.username}?key=${state.widgetToken}`);
+  ws.onmessage = (e) => {
+    try {
+      const msg = JSON.parse(e.data);
+      addLog('[EVENT] ' + msg.type + ': ' + (msg.uniqueId || msg.giftName || msg.comment || JSON.stringify(msg).slice(0, 80)));
+    } catch {}
+  };
+  ws.onclose = () => { setTimeout(connectWS, 5000); };
+  ws.onerror = () => {};
+}
+
+// Test events
+function fireTest(type, nameOrMsg, diamonds, count) {
+  if (!ws || ws.readyState !== 1) return toast('WebSocket not connected');
+  const testUser = 'TestUser_' + Math.floor(Math.random() * 999);
+  let evt;
+  switch (type) {
+    case 'gift':
+      evt = { type: 'gift', uniqueId: testUser, nickname: testUser, giftName: nameOrMsg, diamondCount: diamonds || 1, repeatCount: count || 1, giftId: Math.floor(Math.random()*9999) };
+      break;
+    case 'follow':
+      evt = { type: 'follow', uniqueId: testUser, nickname: testUser };
+      break;
+    case 'like':
+      evt = { type: 'like', uniqueId: testUser, nickname: testUser, likeCount: count || 1, totalLikeCount: count || 1 };
+      break;
+    case 'share':
+      evt = { type: 'share', uniqueId: testUser, nickname: testUser };
+      break;
+    case 'chat':
+      evt = { type: 'chat', uniqueId: testUser, nickname: testUser, comment: nameOrMsg || 'Test message' };
+      break;
+    case 'subscribe':
+      evt = { type: 'subscribe', uniqueId: testUser, nickname: testUser };
+      break;
+    case 'likeburst':
+      evt = { type: 'like', uniqueId: testUser, nickname: testUser, likeCount: count, totalLikeCount: count };
+      break;
+    default:
+      evt = { type };
+  }
+  ws.send(JSON.stringify(evt));
+  addLog('[SENT] ' + type + (nameOrMsg ? ': ' + nameOrMsg : ''), 'ok');
+}
+
+function fireCustom() {
+  const val = document.getElementById('custom-event').value.trim();
+  if (!val) return;
+  if (!ws || ws.readyState !== 1) return toast('WebSocket not connected');
+  try { JSON.parse(val); } catch { return toast('Invalid JSON'); }
+  ws.send(val);
+  addLog('[SENT] ' + val.slice(0, 80), 'ok');
+}
+
+function sendReset(cmd) {
+  if (!ws || ws.readyState !== 1) return toast('WebSocket not connected');
+  ws.send(JSON.stringify({ type: cmd }));
+  addLog('[SENT] ' + cmd, 'ok');
+}
+
+// Token
+function copyToken() {
+  navigator.clipboard.writeText(state.widgetToken);
+  toast('Token copied');
+}
+function updateCompanionUrl() {
+  const base = location.origin;
+  const url = `${base}/companion?u=${encodeURIComponent(state.user.username)}&key=${encodeURIComponent(state.widgetToken)}`;
+  const el = document.getElementById('companion-url');
+  if (el) el.textContent = url;
+}
+function copyCompanion() {
+  const base = location.origin;
+  const url = `${base}/companion?u=${encodeURIComponent(state.user.username)}&key=${encodeURIComponent(state.widgetToken)}`;
+  navigator.clipboard.writeText(url);
+  toast('Companion URL copied');
+}
+function copyUrl(url) {
+  navigator.clipboard.writeText(url);
+  toast('URL copied');
+}
+async function regenToken() {
+  if (!confirm('Regenerate? All OBS browser sources will need new URLs.')) return;
+  const r = await fetch('/api/regenerate-token', { method: 'POST' });
+  const d = await r.json();
+  state.widgetToken = d.widgetToken;
+  document.getElementById('token-display').textContent = d.widgetToken;
+  renderWidgets('free-widgets', FREE_WIDGETS, false);
+  renderWidgets('pro-widgets', PRO_WIDGETS, true);
+  toast('Token regenerated');
+}
+
+// Tab nav
+document.querySelectorAll('.sidebar nav a').forEach(a => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelectorAll('.sidebar nav a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    document.getElementById('tab-' + a.dataset.tab).classList.add('active');
+    document.getElementById('page-title').textContent = a.querySelector('span:not(.icon)')?.textContent || '';
+  });
+});
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+load();
+</script>
+</body>
+</html>

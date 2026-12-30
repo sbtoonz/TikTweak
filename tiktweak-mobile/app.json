@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "TikTweak",
+    "slug": "tiktweak",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "scheme": "tiktweak",
+    "splash": {
+      "backgroundColor": "#0a0514"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.justnothing.tiktweak",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0a0514"
+      },
+      "package": "com.justnothing.tiktweak"
+    },
+    "plugins": [
+      ["expo-router", { "root": "./src/app" }],
+      "expo-secure-store",
+      [
+        "expo-av",
+        {
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTweak — TikTok Live Stream Overlays for OBS</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0514;--surface:#140a24;--border:#2a1a3e;--neon:#b44dff;--neon-bright:#d580ff;--accent:#ff44cc;--text:#e0d0f0;--text-dim:#9080a8;--gold:#ffd700;--green:#44ffaa}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+a{color:var(--neon-bright);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.hero{text-align:center;padding:80px 20px 60px;position:relative}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(180,77,255,.12) 0%,transparent 70%);pointer-events:none}
+.hero h1{font-size:3.5rem;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,var(--neon-bright),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+.hero .tagline{font-size:1.25rem;color:var(--text-dim);max-width:540px;margin:0 auto 40px}
+.hero .cta{display:inline-block;padding:14px 36px;background:linear-gradient(135deg,var(--neon),var(--accent));color:#fff;font-size:1.1rem;font-weight:600;border-radius:8px;transition:transform .15s,box-shadow .15s}
+.hero .cta:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(180,77,255,.35);text-decoration:none}
+
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;max-width:960px;margin:0 auto;padding:0 20px 80px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;transition:border-color .2s}
+.card:hover{border-color:var(--neon)}
+.card h3{color:var(--neon-bright);margin-bottom:8px;font-size:1.1rem}
+.card p{color:var(--text-dim);font-size:.95rem;line-height:1.5}
+
+.pricing{text-align:center;padding:0 20px 80px;max-width:800px;margin:0 auto}
+.pricing h2{font-size:2rem;margin-bottom:8px}
+.pricing .sub{color:var(--text-dim);margin-bottom:40px}
+.tiers{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:600px){.tiers{grid-template-columns:1fr}}
+.tier{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:32px;text-align:left}
+.tier.pro{border-color:var(--neon)}
+.tier h3{font-size:1.3rem;margin-bottom:4px}
+.tier .price{font-size:2rem;font-weight:700;color:var(--neon-bright);margin-bottom:16px}
+.tier .price span{font-size:.9rem;color:var(--text-dim);font-weight:400}
+.tier ul{list-style:none;margin-bottom:20px}
+.tier ul li{padding:6px 0;color:var(--text-dim);font-size:.95rem}
+.tier ul li::before{content:'✓ ';color:var(--green)}
+.tier .btn{display:block;text-align:center;padding:12px;border-radius:8px;font-weight:600;font-size:1rem;transition:transform .15s}
+.tier .btn-free{background:var(--border);color:var(--text)}
+.tier .btn-pro{background:linear-gradient(135deg,var(--neon),var(--accent));color:#fff}
+.tier .btn:hover{transform:translateY(-1px);text-decoration:none}
+
+footer{text-align:center;padding:40px 20px;border-top:1px solid var(--border);color:var(--text-dim);font-size:.85rem}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>TikTweak</h1>
+  <p class="tagline">Free, real-time TikTok Live overlays for OBS. Alerts, gift trackers, chat, goals, and more — no watermarks, no limits on the essentials.</p>
+  <a href="/auth/login" class="cta">Sign in with TikTok</a>
+</div>
+
+<div class="features">
+  <div class="card">
+    <h3>Live Alerts</h3>
+    <p>Gift, follow, like, and share alerts with animated entrances. Horizontal and vertical layouts.</p>
+  </div>
+  <div class="card">
+    <h3>Chat Overlay</h3>
+    <p>Show live chat on stream with bubbles, highlights, or classic scroll. Fully themed.</p>
+  </div>
+  <div class="card">
+    <h3>Gift Tracking</h3>
+    <p>Top gifter leaderboard, gift counters with goals, and streak tracking — all real-time.</p>
+  </div>
+  <div class="card">
+    <h3>Stream Scenes</h3>
+    <p>Starting soon, BRB, chatting, gameplay, and ending scenes with animated stinger transitions.</p>
+  </div>
+  <div class="card">
+    <h3>Goals &amp; Meters</h3>
+    <p>Follower goals, sub goals, hype meters, and subathon timers to drive engagement.</p>
+  </div>
+  <div class="card">
+    <h3>Moment Notify</h3>
+    <p>Big milestone celebrations when you hit like thresholds. Configurable tiers with effects.</p>
+  </div>
+</div>
+
+<div class="pricing">
+  <h2>Simple Pricing</h2>
+  <p class="sub">Most widgets are free, forever. Pro unlocks the advanced stuff.</p>
+  <div class="tiers">
+    <div class="tier">
+      <h3>Free</h3>
+      <div class="price">$0 <span>/ forever</span></div>
+      <ul>
+        <li>All alert widgets</li>
+        <li>Chat overlay</li>
+        <li>Gift counters &amp; goals</li>
+        <li>Follower count</li>
+        <li>Scene widgets &amp; stingers</li>
+        <li>Hype meter</li>
+        <li>Moment notify</li>
+        <li>Emote rain</li>
+      </ul>
+      <a href="/auth/login" class="btn btn-free">Get Started</a>
+    </div>
+    <div class="tier pro">
+      <h3>Pro</h3>
+      <div class="price">$5 <span>/ month</span></div>
+      <ul>
+        <li>Everything in Free</li>
+        <li>TTS player</li>
+        <li>Sound alerts</li>
+        <li>Music player + Now Playing</li>
+        <li>Spin wheel</li>
+        <li>Subathon timer</li>
+        <li>Control panel &amp; docks</li>
+        <li>Priority support</li>
+      </ul>
+      <a href="/auth/login" class="btn btn-pro">Start Free, Upgrade Later</a>
+    </div>
+  </div>
+</div>
+
+<footer>
+  &copy; 2026 TikTweak. Not affiliated with TikTok.
+</footer>
+
+</body>
+</html>
