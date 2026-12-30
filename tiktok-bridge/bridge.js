@@ -1,8 +1,21 @@
-const { TikTokLiveConnection } = require('tiktok-live-connector');
-const { WebSocketServer } = require('ws');
+const { execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+
+// Auto-update tiktok-live-connector on startup
+try {
+  const installed = require('tiktok-live-connector/package.json').version;
+  const latest = execSync('npm show tiktok-live-connector version', { cwd: __dirname, timeout: 10000 }).toString().trim();
+  if (installed !== latest) {
+    console.log(`[UPDATE] tiktok-live-connector ${installed} → ${latest}, updating...`);
+    execSync('npm install tiktok-live-connector@latest', { cwd: __dirname, timeout: 60000, stdio: 'pipe' });
+    console.log(`[UPDATE] Done`);
+  }
+} catch(e) { console.log('[UPDATE] Version check skipped:', e.message?.slice(0, 80)); }
+
+const { TikTokLiveConnection } = require('tiktok-live-connector');
+const { WebSocketServer } = require('ws');
 
 const economy = require('./economy');
 const commands = require('./commands');
@@ -411,8 +424,24 @@ if (!IPC_MODE) console.log(`[WS] Server listening on 0.0.0.0:${WS_PORT}`);
 console.log(`[TT] Connecting to @${TIKTOK_USERNAME}...`);
 
 let tiktok;
+let lastTikTokEvent = Date.now();
+let heartbeatTimer = null;
+let reconnecting = false;
+
+function scheduleReconnect(reason, delaySec) {
+  if (reconnecting) return;
+  reconnecting = true;
+  clearInterval(heartbeatTimer);
+  console.log(`[TT] ${reason} — reconnecting in ${delaySec}s...`);
+  setTimeout(() => { reconnecting = false; connectTikTok(); }, delaySec * 1000);
+}
 
 function connectTikTok() {
+  clearInterval(heartbeatTimer);
+  reconnecting = false;
+  if (tiktok) {
+    try { tiktok.removeAllListeners(); tiktok.disconnect(); } catch(_) {}
+  }
   tiktok = new TikTokLiveConnection(TIKTOK_USERNAME, {});
 
   // Suppress TTS for 5s after connecting — TikTok dumps a backlog of old chat messages
@@ -424,33 +453,33 @@ function connectTikTok() {
     const title = ri?.title || 'unknown';
     const viewers = ri?.viewer_count ?? '?';
     console.log(`[TT] Connected! Room: "${title}" (${viewers} viewers)`);
-    console.log(`[TT] RoomInfo keys:`, ri ? Object.keys(ri).join(', ') : 'null');
-    if (ri) console.log(`[TT] RoomInfo dump:`, JSON.stringify(ri).slice(0, 2000));
     const data = ri?.data || ri;
     const owner = data?.owner || data?.anchor || data?.user || {};
     const followerCount = owner?.follower_count ?? owner?.follow_info?.follower_count ?? 0;
     const avatarUrl = owner?.avatar_large?.url_list?.[0] || owner?.avatar_medium?.url_list?.[0] || owner?.avatar_thumb?.url_list?.[0] || '';
     const nickname = owner?.nickname || TIKTOK_USERNAME;
-    console.log(`[TT] Streamer: ${nickname} | Followers: ${followerCount} | Avatar: ${avatarUrl ? 'yes' : 'no'}`);
+    console.log(`[TT] Streamer: ${nickname} | Followers: ${followerCount}`);
     broadcast({ type: 'roomInfo', nickname, username: TIKTOK_USERNAME, followerCount, avatarUrl, viewers: parseInt(viewers) || 0, title });
+
+    // Heartbeat: TikTok sends roomUser every ~30-60s. If nothing for 2 min, connection is dead.
+    lastTikTokEvent = Date.now();
+    heartbeatTimer = setInterval(() => {
+      const silent = Date.now() - lastTikTokEvent;
+      if (silent > 120000) {
+        scheduleReconnect(`No events for ${Math.round(silent / 1000)}s`, 2);
+      }
+    }, 30000);
 
   }).catch(err => {
     console.error(`[TT] Connection failed: ${err.message}`);
-    console.log(`[TT] Retrying in 30s...`);
-    setTimeout(connectTikTok, 30000);
+    scheduleReconnect('Connection failed', 30);
   });
 
-  tiktok.on('disconnected', () => {
-    console.log('[TT] Disconnected - retrying in 15s...');
-    setTimeout(connectTikTok, 15000);
-  });
+  tiktok.on('disconnected', () => scheduleReconnect('Disconnected', 15));
+  tiktok.on('error', (err) => console.error('[TT] Error:', err.message));
 
-  tiktok.on('error', (err) => {
-    console.error('[TT] Error:', err.message);
-  });
-
-  // Catch-all: log every raw event type to see what TikTok sends
   tiktok.on('rawData', (type, data) => {
+    lastTikTokEvent = Date.now();
     if (type === 'WebcastChatMessage') {
       const json = JSON.stringify(data);
       const uid = json.match(/"uniqueId"\s*:\s*"([^"]+)"/);
