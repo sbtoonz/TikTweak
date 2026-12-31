@@ -114,21 +114,15 @@ export default function MainScreen() {
         </View>
       </View>
 
-      {/* Bridge Control */}
+      {/* Bridge Status */}
       <View style={s.bridgeRow}>
-        <Text style={s.bridgeLabel}>Bridge</Text>
-        {store.bridgeRunning ? (
+        <View style={[s.dot, store.bridgeRunning ? s.dotOn : s.dotOff]} />
+        <Text style={s.bridgeLabel}>Bridge: {store.bridgeRunning ? 'Running' : 'Starting...'}</Text>
+        {store.bridgeRunning && (
           <TouchableOpacity style={s.bridgeStop} onPress={handleStopBridge} disabled={bridgeLoading}>
-            <Text style={s.bridgeStopText}>{bridgeLoading ? '...' : 'Stop'}</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity style={s.bridgeStart} onPress={handleStartBridge} disabled={bridgeLoading}>
-            <Text style={s.bridgeStartText}>{bridgeLoading ? 'Connecting...' : 'Start Bridge'}</Text>
+            <Text style={s.bridgeStopText}>Stop</Text>
           </TouchableOpacity>
         )}
-        <Text style={[s.bridgeStatus, store.bridgeRunning ? s.bridgeStatusOn : null]}>
-          {store.bridgeRunning ? 'Running' : 'Stopped'}
-        </Text>
       </View>
 
       {/* Hidden YouTube Player */}
