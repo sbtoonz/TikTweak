@@ -544,6 +544,17 @@ function addLog(text, cls) {
   box.scrollTop = box.scrollHeight;
 }
 
+// Poll bridge status every 5s to catch external start/stop (mobile app, API, etc.)
+setInterval(async () => {
+  try {
+    const me = await fetch('/api/me').then(r => r.json());
+    if (me.bridgeActive !== state.bridgeActive) {
+      state.bridgeActive = me.bridgeActive;
+      updateBridgeUI();
+    }
+  } catch {}
+}, 5000);
+
 // WebSocket
 function connectWS() {
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
