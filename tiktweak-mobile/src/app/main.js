@@ -117,10 +117,15 @@ export default function MainScreen() {
       {/* Bridge Status */}
       <View style={s.bridgeRow}>
         <View style={[s.dot, store.bridgeRunning ? s.dotOn : s.dotOff]} />
-        <Text style={s.bridgeLabel}>Bridge: {store.bridgeRunning ? 'Running' : 'Starting...'}</Text>
+        <Text style={s.bridgeLabel}>{store.bridgeRunning ? 'Bridge running' : store.connected ? 'Bridge stopped — go live first' : 'Connecting...'}</Text>
         {store.bridgeRunning && (
           <TouchableOpacity style={s.bridgeStop} onPress={handleStopBridge} disabled={bridgeLoading}>
             <Text style={s.bridgeStopText}>Stop</Text>
+          </TouchableOpacity>
+        )}
+        {!store.bridgeRunning && store.connected && (
+          <TouchableOpacity style={s.bridgeStart} onPress={handleStartBridge} disabled={bridgeLoading}>
+            <Text style={s.bridgeStartText}>Retry</Text>
           </TouchableOpacity>
         )}
       </View>

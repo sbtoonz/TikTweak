@@ -85,11 +85,24 @@ async function fetchStatus() {
     // Auto-start bridge if not running
     if (!data.bridgeActive) {
       log('Bridge not running — auto-starting for', _username);
-      const startRes = await startBridge(_username);
+      const startRes = await startBridge();
       log('Bridge start:', startRes.ok ? 'success' : startRes.error || 'failed');
-      if (startRes.ok) dispatch?.({ type: 'SET_BRIDGE', value: true });
+      if (startRes.ok) {
+        dispatch?.({ type: 'SET_BRIDGE', value: true });
+        // Re-check after 5s — bridge may crash if not live on TikTok
+        setTimeout(pollBridgeStatus, 5000);
+      }
     }
   } catch (e) { log('fetchStatus error:', e.message); }
+}
+
+async function pollBridgeStatus() {
+  try {
+    const res = await fetch(`${_serverUrl}/api/me`, { headers: { 'Authorization': `Bearer ${_token}` } });
+    const data = await res.json();
+    dispatch?.({ type: 'SET_BRIDGE', value: !!data.bridgeActive });
+    if (!data.bridgeActive) log('Bridge exited (not live on TikTok?)');
+  } catch {}
 }
 
 export async function startBridge() {
