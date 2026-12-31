@@ -13,6 +13,7 @@ const initial = {
   skipCost: 0,
   spotifyConnected: false,
   spotifyConfigured: false,
+  bridgeRunning: false,
 };
 
 function reducer(state, action) {
@@ -39,6 +40,8 @@ function reducer(state, action) {
       return { ...state, ttsReady: action.ready };
     case 'SET_TTS':
       return { ...state, ttsEnabled: action.value };
+    case 'SET_BRIDGE':
+      return { ...state, bridgeRunning: action.value };
     case 'ECONOMY_SETTINGS':
       return { ...state, provider: action.settings?.musicProvider || state.provider, songCost: action.settings?.songRequestCost ?? state.songCost, skipCost: action.settings?.skipCost ?? state.skipCost };
     case 'SPOTIFY_STATUS':

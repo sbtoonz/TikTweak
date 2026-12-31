@@ -15,7 +15,6 @@ export default function MainScreen() {
   const playerRef = useRef(null);
   const [tab, setTab] = useState('music');
   const [playerReady, setPlayerReady] = useState(false);
-  const [bridgeRunning, setBridgeRunning] = useState(false);
   const [bridgeLoading, setBridgeLoading] = useState(false);
   const [songQuery, setSongQuery] = useState('');
   const [songResult, setSongResult] = useState('');
@@ -61,7 +60,7 @@ export default function MainScreen() {
     setBridgeLoading(true);
     try {
       const res = await startBridge(username);
-      if (res.ok) setBridgeRunning(true);
+      if (res.ok) dispatch({ type: 'SET_BRIDGE', value: true });
     } catch {}
     setBridgeLoading(false);
   };
@@ -70,7 +69,7 @@ export default function MainScreen() {
     setBridgeLoading(true);
     try {
       await stopBridge();
-      setBridgeRunning(false);
+      dispatch({ type: 'SET_BRIDGE', value: false });
     } catch {}
     setBridgeLoading(false);
   };
@@ -118,7 +117,7 @@ export default function MainScreen() {
       {/* Bridge Control */}
       <View style={s.bridgeRow}>
         <Text style={s.bridgeLabel}>Bridge</Text>
-        {bridgeRunning ? (
+        {store.bridgeRunning ? (
           <TouchableOpacity style={s.bridgeStop} onPress={handleStopBridge} disabled={bridgeLoading}>
             <Text style={s.bridgeStopText}>{bridgeLoading ? '...' : 'Stop'}</Text>
           </TouchableOpacity>
@@ -127,8 +126,8 @@ export default function MainScreen() {
             <Text style={s.bridgeStartText}>{bridgeLoading ? 'Connecting...' : 'Start Bridge'}</Text>
           </TouchableOpacity>
         )}
-        <Text style={[s.bridgeStatus, bridgeRunning ? s.bridgeStatusOn : null]}>
-          {bridgeRunning ? 'Running' : 'Stopped'}
+        <Text style={[s.bridgeStatus, store.bridgeRunning ? s.bridgeStatusOn : null]}>
+          {store.bridgeRunning ? 'Running' : 'Stopped'}
         </Text>
       </View>
 

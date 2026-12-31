@@ -32,6 +32,7 @@ export function connect(serverUrl, username, token) {
     pingTimer = setInterval(() => {
       if (ws?.readyState === 1) ws.send('{"type":"ping"}');
     }, 30000);
+    fetchStatus();
   };
 
   ws.onmessage = (e) => {
@@ -52,6 +53,15 @@ export function connect(serverUrl, username, token) {
 
 let _serverUrl = '';
 let _token = '';
+
+async function fetchStatus() {
+  try {
+    const res = await fetch(`${_serverUrl}/api/me`, { headers: { 'Authorization': `Bearer ${_token}` } });
+    const data = await res.json();
+    dispatch?.({ type: 'SET_BRIDGE', value: !!data.bridgeActive });
+    if (data.config?.musicProvider) dispatch?.({ type: 'ECONOMY_SETTINGS', settings: { musicProvider: data.config.musicProvider, songRequestCost: data.config.songRequestCost, skipCost: data.config.skipCost } });
+  } catch {}
+}
 
 export async function startBridge(username) {
   const res = await fetch(`${_serverUrl}/api/bridge/start`, {
