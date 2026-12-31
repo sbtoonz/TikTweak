@@ -4,6 +4,7 @@ try { Audio = require('expo-av').Audio; } catch {}
 let ws = null;
 let pingTimer = null;
 let reconnectTimer = null;
+let statusPollTimer = null;
 let dispatch = null;
 let onSkip = null;
 let onSearchResult = null;
@@ -11,7 +12,7 @@ let _serverUrl = '';
 let _token = '';
 let _username = '';
 
-function log(...args) { console.log('[TikTweak]', ...args); }
+function log(...args) { console.log('[TikTweak]', new Date().toLocaleTimeString(), ...args); }
 
 export function setDispatch(d) { dispatch = d; }
 export function setOnSkip(fn) { onSkip = fn; }
@@ -27,31 +28,35 @@ export function connect(serverUrl, username, token) {
   const host = serverUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
   const url = `${proto}://${host}/ws/${encodeURIComponent(username)}?key=${encodeURIComponent(token)}`;
 
-  log('Connecting to', url);
-  try { ws = new WebSocket(url); } catch (e) { log('WebSocket create failed:', e); return; }
+  log('WS connecting to', host);
+  try { ws = new WebSocket(url); } catch (e) { log('WS create failed:', e.message); return; }
 
   ws.onopen = () => {
-    log('Connected');
+    log('WS connected');
     dispatch?.({ type: 'SET_CONNECTED', value: true });
     clearInterval(pingTimer);
     pingTimer = setInterval(() => {
       if (ws?.readyState === 1) ws.send('{"type":"ping"}');
     }, 30000);
-    fetchStatus();
+    // Check bridge status now, then poll every 5s
+    pollBridgeStatus();
+    clearInterval(statusPollTimer);
+    statusPollTimer = setInterval(pollBridgeStatus, 5000);
   };
 
   ws.onmessage = (e) => {
     try {
       const msg = JSON.parse(e.data);
-      if (msg.type !== 'ping') log('←', msg.type, msg.type === 'chat' ? msg.nickname + ': ' + (msg.message || '').slice(0, 40) : '');
+      if (msg.type !== 'ping') log('←', msg.type, msg.type === 'chat' ? (msg.nickname + ': ' + (msg.message || '').slice(0, 40)) : msg.type === 'ytPlay' ? msg.title : '');
       handleMessage(msg);
     } catch {}
   };
 
   ws.onclose = (e) => {
-    log('Disconnected (code', e.code + ')');
+    log('WS disconnected (code', e.code + ')');
     dispatch?.({ type: 'SET_CONNECTED', value: false });
     clearInterval(pingTimer);
+    clearInterval(statusPollTimer);
     reconnectTimer = setTimeout(() => connect(serverUrl, username, token), 3000);
   };
 
@@ -60,6 +65,7 @@ export function connect(serverUrl, username, token) {
 
 export function disconnect() {
   clearInterval(pingTimer);
+  clearInterval(statusPollTimer);
   clearTimeout(reconnectTimer);
   if (ws) { try { ws.onclose = null; ws.close(); } catch {} ws = null; }
   dispatch?.({ type: 'SET_CONNECTED', value: false });
@@ -71,56 +77,56 @@ export function send(obj) {
     log('→', obj.type);
     ws.send(JSON.stringify(obj));
   } else {
-    log('→ DROPPED (not connected):', obj.type);
+    log('→ DROPPED (ws not open):', obj.type);
   }
-}
-
-async function fetchStatus() {
-  try {
-    log('Fetching /api/me...');
-    const res = await fetch(`${_serverUrl}/api/me`, { headers: { 'Authorization': `Bearer ${_token}` } });
-    const data = await res.json();
-    log('Status:', data.bridgeActive ? 'bridge running' : 'bridge stopped', '| plan:', data.plan, '| user:', data.user?.username);
-    dispatch?.({ type: 'SET_BRIDGE', value: !!data.bridgeActive });
-    // Auto-start bridge if not running
-    if (!data.bridgeActive) {
-      log('Bridge not running — auto-starting for', _username);
-      const startRes = await startBridge();
-      log('Bridge start:', startRes.ok ? 'success' : startRes.error || 'failed');
-      if (startRes.ok) {
-        dispatch?.({ type: 'SET_BRIDGE', value: true });
-        // Re-check after 5s — bridge may crash if not live on TikTok
-        setTimeout(pollBridgeStatus, 5000);
-      }
-    }
-  } catch (e) { log('fetchStatus error:', e.message); }
 }
 
 async function pollBridgeStatus() {
   try {
     const res = await fetch(`${_serverUrl}/api/me`, { headers: { 'Authorization': `Bearer ${_token}` } });
+    if (!res.ok) { log('pollBridgeStatus: HTTP', res.status); return; }
     const data = await res.json();
-    dispatch?.({ type: 'SET_BRIDGE', value: !!data.bridgeActive });
-    if (!data.bridgeActive) log('Bridge exited (not live on TikTok?)');
-  } catch {}
+    const running = !!data.bridgeActive;
+    log('pollBridgeStatus:', running ? 'RUNNING' : 'STOPPED', '| user:', data.user?.username);
+    dispatch?.({ type: 'SET_BRIDGE', value: running });
+
+    // Auto-start if not running
+    if (!running) {
+      log('Auto-starting bridge for', _username);
+      try {
+        const startRes = await startBridge();
+        log('Bridge start response:', JSON.stringify(startRes));
+        if (startRes.ok) {
+          dispatch?.({ type: 'SET_BRIDGE', value: true });
+        } else if (startRes.error === 'Bridge already running') {
+          log('Bridge already running (race condition) — marking as running');
+          dispatch?.({ type: 'SET_BRIDGE', value: true });
+        }
+      } catch (e) { log('Bridge start fetch error:', e.message); }
+    }
+  } catch (e) { log('pollBridgeStatus error:', e.message); }
 }
 
 export async function startBridge() {
-  log('Starting bridge for', _username);
+  log('POST /api/bridge/start');
   const res = await fetch(`${_serverUrl}/api/bridge/start`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${_token}`, 'Content-Type': 'application/json' },
   });
-  return res.json();
+  const body = await res.json();
+  log('Bridge start:', res.status, JSON.stringify(body));
+  return body;
 }
 
 export async function stopBridge() {
-  log('Stopping bridge');
+  log('POST /api/bridge/stop');
   const res = await fetch(`${_serverUrl}/api/bridge/stop`, {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${_token}` },
   });
-  return res.json();
+  const body = await res.json();
+  log('Bridge stop:', res.status, JSON.stringify(body));
+  return body;
 }
 
 function handleMessage(msg) {
@@ -132,7 +138,7 @@ function handleMessage(msg) {
       dispatch({ type: 'YT_PLAY', track: msg });
       break;
     case 'musicSkip':
-      log('⏭ Skip');
+      log('⏭ Skip received');
       onSkip?.();
       break;
     case 'musicVolume':
@@ -150,12 +156,12 @@ function handleMessage(msg) {
       dispatch({ type: 'TTS_STATUS', ready: !!msg.ready });
       break;
     case 'ttsAudio':
-      log('🔊 TTS audio from', msg.nickname);
+      log('🔊 TTS from', msg.nickname);
       enqueueTTS(msg.audio, msg.nickname, msg.message);
       break;
     case 'youtubeResult':
     case 'spotifyResult':
-      log('Search result:', msg.result?.slice(0, 60));
+      log('Search:', msg.result?.slice(0, 60));
       onSearchResult?.(msg.result);
       break;
     case 'economySettings':
@@ -197,7 +203,7 @@ async function processTTSQueue() {
     });
     await sound.playAsync();
   } catch (e) {
-    log('TTS playback error:', e.message);
+    log('TTS error:', e.message);
     ttsPlaying = false;
     processTTSQueue();
   }
