@@ -17,6 +17,14 @@ try {
 const { TikTokLiveConnection } = require('tiktok-live-connector');
 const { WebSocketServer } = require('ws');
 
+// Prevent TikTok library errors from crashing the process
+process.on('uncaughtException', (err) => {
+  console.error('[FATAL] Uncaught exception (kept alive):', err.message);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('[FATAL] Unhandled rejection (kept alive):', err?.message || err);
+});
+
 const economy = require('./economy');
 const commands = require('./commands');
 const sounds = require('./sounds');

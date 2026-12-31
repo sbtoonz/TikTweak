@@ -48,6 +48,13 @@ class BridgeManager {
       console.log(`[BRIDGE:${tiktokUsername}] Exited (code ${code})`);
       this.bridges.delete(userId);
       this.queries.deleteBridgeSession.run(userId);
+      // Auto-restart if it crashed (not a manual stop)
+      if (code !== 0 && code !== null && !entry._stopped) {
+        console.log(`[BRIDGE:${tiktokUsername}] Crashed — restarting in 10s`);
+        setTimeout(() => {
+          try { this.start(userId, tiktokUsername, plan); } catch {}
+        }, 10000);
+      }
     });
 
     this.queries.deleteBridgeSession.run(userId);
@@ -59,6 +66,7 @@ class BridgeManager {
   stop(userId) {
     const entry = this.bridges.get(userId);
     if (!entry) return;
+    entry._stopped = true;
     entry.process.kill();
     this.bridges.delete(userId);
     this.queries.deleteBridgeSession.run(userId);
