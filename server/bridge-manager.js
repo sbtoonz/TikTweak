@@ -33,7 +33,10 @@ class BridgeManager {
     this.bridges.set(userId, entry);
 
     child.on('message', (msg) => {
-      this.broadcast(userId, msg, plan);
+      // Look up plan live — don't cache, so upgrades take effect immediately
+      const sub = this.queries.getActiveSub.get(userId);
+      const currentPlan = sub?.plan || 'free';
+      this.broadcast(userId, msg, currentPlan);
     });
 
     child.stdout.on('data', (data) => {
