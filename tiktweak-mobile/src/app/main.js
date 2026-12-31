@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Switch, ScrollView } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Switch, ScrollView, Alert } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams, router } from 'expo-router';
 import YoutubePlayer from 'react-native-youtube-iframe';
@@ -91,6 +91,7 @@ export default function MainScreen() {
     if (provider === 'spotify' && spotifyId && spotifySecret) {
       send({ type: 'spotifyConfigure', clientId: spotifyId, clientSecret: spotifySecret });
     }
+    Alert.alert('Saved', 'Settings applied — changes are live immediately.');
   };
 
   const handleDisconnect = async () => {
@@ -259,6 +260,7 @@ export default function MainScreen() {
       ) : (
         <ScrollView style={s.list} contentContainerStyle={{ paddingBottom: 40 }}>
           <Text style={s.settingsHeader}>Music Provider</Text>
+          <Text style={s.costInfo}>YouTube works out of the box — no API key needed. Spotify requires a Premium account and a Developer App (client ID + secret).</Text>
           <View style={s.providerRow}>
             <TouchableOpacity style={[s.providerBtn, provider === 'youtube' && s.providerActive]} onPress={() => setProvider('youtube')}>
               <Text style={[s.providerText, provider === 'youtube' && s.providerTextActive]}>YouTube</Text>
@@ -269,6 +271,7 @@ export default function MainScreen() {
           </View>
 
           <Text style={s.settingsHeader}>Economy Costs</Text>
+          <Text style={s.costInfo}>Viewers earn tokens by chatting, gifting, following, and sharing. These costs control how many tokens a viewer needs to request or skip a song. Set to 0 for free requests. Changes apply instantly — no restart needed.</Text>
           <View style={s.costRow}>
             <Text style={s.costLabel}>!song cost</Text>
             <TextInput style={s.costInput} value={songCost} onChangeText={setSongCost} keyboardType="number-pad" />
@@ -360,7 +363,8 @@ const s = StyleSheet.create({
   songBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   songResultText: { paddingHorizontal: 16, paddingVertical: 6, fontSize: 12, color: colors.green },
 
-  settingsHeader: { fontSize: 13, fontWeight: '700', color: colors.neonBright, letterSpacing: 1, marginTop: 20, marginBottom: 8 },
+  settingsHeader: { fontSize: 13, fontWeight: '700', color: colors.neonBright, letterSpacing: 1, marginTop: 20, marginBottom: 4 },
+  costInfo: { fontSize: 12, color: colors.dim, lineHeight: 18, marginBottom: 10, paddingRight: 8 },
   settingsHint: { fontSize: 12, color: colors.dim, marginBottom: 8 },
   settingsInput: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 10, color: colors.text, fontSize: 14, marginBottom: 8 },
   providerRow: { flexDirection: 'row', gap: 10 },
