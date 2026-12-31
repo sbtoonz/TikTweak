@@ -435,13 +435,17 @@ let tiktok;
 let lastTikTokEvent = Date.now();
 let heartbeatTimer = null;
 let reconnecting = false;
+let reconnectBackoff = 30;
 
 function scheduleReconnect(reason, delaySec) {
   if (reconnecting) return;
   reconnecting = true;
   clearInterval(heartbeatTimer);
-  console.log(`[TT] ${reason} — reconnecting in ${delaySec}s...`);
-  setTimeout(() => { reconnecting = false; connectTikTok(); }, delaySec * 1000);
+  // Exponential backoff: 30s → 60s → 120s → 240s, cap at 5 min
+  const delay = delaySec || reconnectBackoff;
+  reconnectBackoff = Math.min(reconnectBackoff * 2, 300);
+  console.log(`[TT] ${reason} — reconnecting in ${delay}s (next backoff: ${reconnectBackoff}s)`);
+  setTimeout(() => { reconnecting = false; connectTikTok(); }, delay * 1000);
 }
 
 function connectTikTok() {
@@ -457,6 +461,7 @@ function connectTikTok() {
   setTimeout(() => { ttsSuppressed = false; console.log('[TTS] Chat backlog window closed, TTS active'); }, 5000);
 
   tiktok.connect().then(state => {
+    reconnectBackoff = 30; // Reset backoff on success
     const ri = state?.roomInfo;
     const title = ri?.title || 'unknown';
     const viewers = ri?.viewer_count ?? '?';
@@ -474,16 +479,16 @@ function connectTikTok() {
     heartbeatTimer = setInterval(() => {
       const silent = Date.now() - lastTikTokEvent;
       if (silent > 120000) {
-        scheduleReconnect(`No events for ${Math.round(silent / 1000)}s`, 2);
+        scheduleReconnect(`No events for ${Math.round(silent / 1000)}s`);
       }
     }, 30000);
 
   }).catch(err => {
     console.error(`[TT] Connection failed: ${err.message}`);
-    scheduleReconnect('Connection failed', 30);
+    scheduleReconnect('Connection failed');
   });
 
-  tiktok.on('disconnected', () => scheduleReconnect('Disconnected', 15));
+  tiktok.on('disconnected', () => scheduleReconnect('Disconnected'));
   tiktok.on('error', (err) => console.error('[TT] Error:', err.message));
 
   tiktok.on('rawData', (type, data) => {
