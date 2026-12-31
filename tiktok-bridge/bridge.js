@@ -240,111 +240,8 @@ if (!IPC_MODE) {
   ws.on('message', (raw) => {
     try {
       const msg = JSON.parse(raw);
-      if (msg.type === 'ttsControl') {
-        if (msg.enabled !== undefined) { ttsEnabled = msg.enabled; console.log(`[TTS] ${ttsEnabled ? 'Enabled' : 'Disabled'}`); }
-        if (msg.voice) { ttsVoice = msg.voice; console.log(`[TTS] Voice: ${ttsVoice}`); }
-        if (msg.speed) { ttsSpeed = msg.speed; console.log(`[TTS] Speed: ${ttsSpeed}`); }
-        return;
-      }
-      if (msg.type === 'ttsPlaybackDone') { ttsAckReceived(); return; }
-      if (msg.type === 'ttsSkip') {
-        ttsQueue.length = 0;
-        ttsWaitingForAck = false;
-        broadcast({ type: 'ttsSkipPlayback' });
-        return;
-      }
-      if (msg.type === 'ttsTest') {
-        if (!ttsReady) return;
-        const nick = msg.nickname || 'Test';
-        const text = msg.message || 'Hello, this is a test message';
-        (async () => {
-          try {
-            const full = `${nick} says: ${text}`;
-            const audio = await ttsEngine.generate(full, { voice: ttsVoice, speed: ttsSpeed });
-            const wav = audio.toWav();
-            const b64 = Buffer.from(wav).toString('base64');
-            broadcast({ type: 'ttsAudio', audio: b64, nickname: nick, message: text, test: true });
-          } catch(e) { console.log('[TTS] Test error:', e.message); }
-        })();
-        return;
-      }
-
-      // Economy controls
-      if (msg.type === 'economyUpdate') {
-        economy.updateSettings(msg.settings);
-        broadcast({ type: 'economySettings', settings: economy.getSettings() });
-        return;
-      }
-      if (msg.type === 'economyQuery') {
-        if (msg.action === 'leaderboard') ws.send(JSON.stringify({ type: 'leaderboard', data: economy.getLeaderboard(msg.limit || 10) }));
-        if (msg.action === 'user') ws.send(JSON.stringify({ type: 'userInfo', data: economy.getUser(msg.username) }));
-        if (msg.action === 'addPoints') { economy.addPoints(msg.username, null, msg.amount, 'admin'); ws.send(JSON.stringify({ type: 'userInfo', data: economy.getUser(msg.username) })); }
-        if (msg.action === 'setPoints') { const u = economy.getUser(msg.username); const diff = msg.amount - u.points; if (diff > 0) economy.addPoints(msg.username, null, diff, 'admin'); else economy.removePoints(msg.username, Math.abs(diff)); ws.send(JSON.stringify({ type: 'userInfo', data: economy.getUser(msg.username) })); }
-        return;
-      }
-
-      // Sound controls
-      if (msg.type === 'soundUpdate') {
-        sounds.updateRules(msg.rules);
-        broadcast({ type: 'soundRules', rules: sounds.getRules(), files: sounds.getSoundList() });
-        return;
-      }
-
-      // Event rules (actions & events)
-      if (msg.type === 'ruleAdd') { rules.addRule(msg.rule); broadcast({ type: 'eventRules', rules: rules.getRules() }); return; }
-      if (msg.type === 'ruleUpdate') { rules.updateRule(msg.id, msg.updates); broadcast({ type: 'eventRules', rules: rules.getRules() }); return; }
-      if (msg.type === 'ruleDelete') { rules.deleteRule(msg.id); broadcast({ type: 'eventRules', rules: rules.getRules() }); return; }
-
-      // Custom chat commands
-      if (msg.type === 'commandAdd') { commands.registerCustom(msg.name, msg.response); broadcast({ type: 'customCommands', commands: commands.getCustomCommands() }); return; }
-      if (msg.type === 'commandRemove') { commands.removeCustom(msg.name); broadcast({ type: 'customCommands', commands: commands.getCustomCommands() }); return; }
-
-      // Subathon timer
-      if (msg.type === 'subathonControl') { broadcast(msg); return; }
-
-      // Spotify
-      if (msg.type === 'spotifyConfigure') { spotify.configure(msg.clientId, msg.clientSecret); ws.send(JSON.stringify({ type: 'spotifyStatus', ...spotify.getStatus() })); return; }
-      if (msg.type === 'spotifyAuth') { const url = spotify.getAuthUrl(); ws.send(JSON.stringify({ type: 'spotifyAuthUrl', url })); return; }
-      if (msg.type === 'spotifyStatus') { ws.send(JSON.stringify({ type: 'spotifyStatus', ...spotify.getStatus() })); return; }
-      if (msg.type === 'spotifyRequest') {
-        (async () => {
-          const result = await spotify.handleSongRequest(msg.username || 'Admin', msg.nickname || 'Admin', msg.query);
-          ws.send(JSON.stringify({ type: 'spotifyResult', result }));
-        })();
-        return;
-      }
-      if (msg.type === 'spotifyNowPlaying') {
-        (async () => {
-          const track = await spotify.getCurrentTrack();
-          ws.send(JSON.stringify({ type: 'spotifyNowPlaying', track }));
-        })();
-        return;
-      }
-
-      // YouTube
-      if (msg.type === 'youtubeRequest') {
-        (async () => {
-          const result = await youtube.handleSongRequest(msg.username || 'Admin', msg.nickname || 'Admin', msg.query);
-          ws.send(JSON.stringify({ type: 'youtubeResult', result }));
-        })();
-        return;
-      }
-      if (msg.type === 'musicProvider') { economy.updateSettings({ musicProvider: msg.provider, songRequestCost: msg.songCost, skipCost: msg.skipCost }); return; }
-      if (msg.type === 'musicSkip' || msg.type === 'musicVolume') { broadcast(msg); return; }
-
-      // Wheel
-      if (msg.type === 'wheelSpin' || msg.type === 'wheelConfig') { broadcast(msg); return; }
-
-      // OBS
-      if (msg.type === 'obsConfigure') { obs.configure(msg); return; }
-      if (msg.type === 'obsSceneSwitch') { obs.switchScene(msg.scene); return; }
-      if (msg.type === 'obsGetScenes') { obs.getScenes(); return; }
-      if (msg.type === 'obsConnect') { obs.connect(); return; }
-
-      // Game controls
-      if (msg.type === 'gameControlConfigure') { gamecontrol.configure(msg); return; }
-      if (msg.type === 'keystroke') { gamecontrol.handleKeystroke(msg.keys); return; }
-
+      const reply = (data) => ws.send(JSON.stringify(data));
+      if (handleCommand(msg, reply)) return;
       console.log(`[CMD] ${msg.type}:`, JSON.stringify(msg).slice(0, 200));
       broadcast(msg);
     } catch (_) {}
@@ -352,11 +249,85 @@ if (!IPC_MODE) {
 });
 } // end if (!IPC_MODE)
 
+// Shared command handler — works in both standalone and IPC mode
+// `reply` sends a response to the requesting client only
+function handleCommand(msg, reply) {
+  if (!msg || !msg.type) return false;
+  switch (msg.type) {
+    case 'ttsControl':
+      if (msg.enabled !== undefined) { ttsEnabled = msg.enabled; console.log(`[TTS] ${ttsEnabled ? 'Enabled' : 'Disabled'}`); }
+      if (msg.voice) { ttsVoice = msg.voice; console.log(`[TTS] Voice: ${ttsVoice}`); }
+      if (msg.speed) { ttsSpeed = msg.speed; console.log(`[TTS] Speed: ${ttsSpeed}`); }
+      return true;
+    case 'ttsPlaybackDone': ttsAckReceived(); return true;
+    case 'ttsSkip':
+      ttsQueue.length = 0; ttsWaitingForAck = false;
+      broadcast({ type: 'ttsSkipPlayback' }); return true;
+    case 'ttsTest':
+      if (!ttsReady) return true;
+      (async () => {
+        try {
+          const full = `${msg.nickname || 'Test'} says: ${msg.message || 'Hello'}`;
+          const audio = await ttsEngine.generate(full, { voice: ttsVoice, speed: ttsSpeed });
+          const b64 = Buffer.from(audio.toWav()).toString('base64');
+          broadcast({ type: 'ttsAudio', audio: b64, nickname: msg.nickname || 'Test', message: msg.message || 'Hello', test: true });
+        } catch(e) { console.log('[TTS] Test error:', e.message); }
+      })();
+      return true;
+    case 'economyUpdate':
+      economy.updateSettings(msg.settings);
+      broadcast({ type: 'economySettings', settings: economy.getSettings() }); return true;
+    case 'economyQuery':
+      if (msg.action === 'leaderboard') reply({ type: 'leaderboard', data: economy.getLeaderboard(msg.limit || 10) });
+      if (msg.action === 'user') reply({ type: 'userInfo', data: economy.getUser(msg.username) });
+      return true;
+    case 'soundUpdate':
+      sounds.updateRules(msg.rules);
+      broadcast({ type: 'soundRules', rules: sounds.getRules(), files: sounds.getSoundList() }); return true;
+    case 'ruleAdd': rules.addRule(msg.rule); broadcast({ type: 'eventRules', rules: rules.getRules() }); return true;
+    case 'ruleUpdate': rules.updateRule(msg.id, msg.updates); broadcast({ type: 'eventRules', rules: rules.getRules() }); return true;
+    case 'ruleDelete': rules.deleteRule(msg.id); broadcast({ type: 'eventRules', rules: rules.getRules() }); return true;
+    case 'commandAdd': commands.registerCustom(msg.name, msg.response); broadcast({ type: 'customCommands', commands: commands.getCustomCommands() }); return true;
+    case 'commandRemove': commands.removeCustom(msg.name); broadcast({ type: 'customCommands', commands: commands.getCustomCommands() }); return true;
+    case 'subathonControl': broadcast(msg); return true;
+    case 'spotifyConfigure':
+      spotify.configure(msg.clientId, msg.clientSecret);
+      reply({ type: 'spotifyStatus', ...spotify.getStatus() }); return true;
+    case 'spotifyAuth': reply({ type: 'spotifyAuthUrl', url: spotify.getAuthUrl() }); return true;
+    case 'spotifyRequest':
+      (async () => {
+        const result = await spotify.handleSongRequest(msg.username || 'Admin', msg.nickname || 'Admin', msg.query);
+        reply({ type: 'spotifyResult', result });
+      })();
+      return true;
+    case 'youtubeRequest':
+      console.log('[YOUTUBE] Search request:', msg.query);
+      (async () => {
+        const result = await youtube.handleSongRequest(msg.username || 'Admin', msg.nickname || 'Admin', msg.query);
+        console.log('[YOUTUBE] Result:', result?.slice(0, 60));
+        reply({ type: 'youtubeResult', result });
+      })();
+      return true;
+    case 'musicProvider':
+      economy.updateSettings({ musicProvider: msg.provider, songRequestCost: msg.songCost, skipCost: msg.skipCost });
+      broadcast({ type: 'economySettings', settings: economy.getSettings() }); return true;
+    case 'musicSkip': case 'musicVolume': broadcast(msg); return true;
+    case 'wheelSpin': case 'wheelConfig': broadcast(msg); return true;
+    case 'obsConfigure': obs.configure(msg); return true;
+    case 'obsSceneSwitch': obs.switchScene(msg.scene); return true;
+    case 'obsConnect': obs.connect(); return true;
+    case 'gameControlConfigure': gamecontrol.configure(msg); return true;
+    case 'keystroke': gamecontrol.handleKeystroke(msg.keys); return true;
+    default: return false;
+  }
+}
+
 // In IPC mode, receive commands from the parent server process
 if (IPC_MODE) {
   process.on('message', (msg) => {
     if (!msg || !msg.type) return;
-    if (msg.type === 'ttsPlaybackDone') { ttsAckReceived(); return; }
+    // Process the command — reply goes through broadcast (back to server → client)
+    if (handleCommand(msg, broadcast)) return;
     broadcast(msg);
   });
 }
