@@ -8,6 +8,11 @@ const initial = {
   ttsEnabled: false,
   ttsReady: false,
   volume: 50,
+  provider: 'youtube',
+  songCost: 0,
+  skipCost: 0,
+  spotifyConnected: false,
+  spotifyConfigured: false,
 };
 
 function reducer(state, action) {
@@ -34,6 +39,10 @@ function reducer(state, action) {
       return { ...state, ttsReady: action.ready };
     case 'SET_TTS':
       return { ...state, ttsEnabled: action.value };
+    case 'ECONOMY_SETTINGS':
+      return { ...state, provider: action.settings?.musicProvider || state.provider, songCost: action.settings?.songRequestCost ?? state.songCost, skipCost: action.settings?.skipCost ?? state.skipCost };
+    case 'SPOTIFY_STATUS':
+      return { ...state, spotifyConnected: action.connected, spotifyConfigured: action.configured };
     case 'CLEAR':
       return initial;
     default:

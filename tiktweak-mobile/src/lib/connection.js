@@ -6,12 +6,14 @@ let pingTimer = null;
 let reconnectTimer = null;
 let dispatch = null;
 let onSkip = null;
+let onSearchResult = null;
 let ttsQueue = [];
 let ttsPlaying = false;
 let currentSound = null;
 
 export function setDispatch(d) { dispatch = d; }
 export function setOnSkip(fn) { onSkip = fn; }
+export function setOnSearchResult(fn) { onSearchResult = fn; }
 
 export function connect(serverUrl, username, token) {
   disconnect();
@@ -103,6 +105,16 @@ function handleMessage(msg) {
       break;
     case 'ttsAudio':
       enqueueTTS(msg.audio, msg.nickname, msg.message);
+      break;
+    case 'youtubeResult':
+    case 'spotifyResult':
+      onSearchResult?.(msg.result);
+      break;
+    case 'economySettings':
+      dispatch({ type: 'ECONOMY_SETTINGS', settings: msg.settings });
+      break;
+    case 'spotifyStatus':
+      dispatch({ type: 'SPOTIFY_STATUS', connected: !!msg.connected, configured: !!msg.configured });
       break;
   }
 }

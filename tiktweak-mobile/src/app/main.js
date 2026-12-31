@@ -1,11 +1,11 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList, StyleSheet, Switch } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Switch, ScrollView } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams, router } from 'expo-router';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { colors } from '../lib/theme';
 import { useStore, useDispatch } from '../lib/store';
-import { connect, disconnect, send, setDispatch, setOnSkip, skipTTS, startBridge, stopBridge } from '../lib/connection';
+import { connect, disconnect, send, setDispatch, setOnSkip, setOnSearchResult, skipTTS, startBridge, stopBridge } from '../lib/connection';
 import { clearCredentials } from '../lib/auth';
 
 export default function MainScreen() {
@@ -17,13 +17,27 @@ export default function MainScreen() {
   const [playerReady, setPlayerReady] = useState(false);
   const [bridgeRunning, setBridgeRunning] = useState(false);
   const [bridgeLoading, setBridgeLoading] = useState(false);
+  const [songQuery, setSongQuery] = useState('');
+  const [songResult, setSongResult] = useState('');
+  const [provider, setProvider] = useState('youtube');
+  const [songCost, setSongCost] = useState('0');
+  const [skipCost, setSkipCost] = useState('0');
+  const [spotifyId, setSpotifyId] = useState('');
+  const [spotifySecret, setSpotifySecret] = useState('');
 
   useEffect(() => {
     setDispatch(dispatch);
     setOnSkip(() => dispatch({ type: 'PLAY_NEXT' }));
+    setOnSearchResult((result) => setSongResult(result || ''));
     connect(server, username, token);
     return () => disconnect();
   }, [server, username, token, dispatch]);
+
+  useEffect(() => {
+    setProvider(store.provider);
+    setSongCost(String(store.songCost));
+    setSkipCost(String(store.skipCost));
+  }, [store.provider, store.songCost, store.skipCost]);
 
   const onPlayerEnd = useCallback(() => {
     dispatch({ type: 'PLAY_NEXT' });
@@ -59,6 +73,24 @@ export default function MainScreen() {
       setBridgeRunning(false);
     } catch {}
     setBridgeLoading(false);
+  };
+
+  const handleQueueSong = () => {
+    if (!songQuery.trim()) return;
+    if (provider === 'youtube') {
+      send({ type: 'youtubeRequest', query: songQuery.trim(), username: 'Admin', nickname: 'Admin' });
+    } else {
+      send({ type: 'spotifyRequest', query: songQuery.trim(), username: 'Admin', nickname: 'Admin' });
+    }
+    setSongResult('Searching...');
+    setSongQuery('');
+  };
+
+  const handleSaveProvider = () => {
+    send({ type: 'musicProvider', provider, songCost: parseInt(songCost) || 0, skipCost: parseInt(skipCost) || 0 });
+    if (provider === 'spotify' && spotifyId && spotifySecret) {
+      send({ type: 'spotifyConfigure', clientId: spotifyId, clientSecret: spotifySecret });
+    }
   };
 
   const handleDisconnect = async () => {
@@ -171,14 +203,30 @@ export default function MainScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Song Request */}
+      <View style={s.songReq}>
+        <TextInput
+          style={s.songInput}
+          value={songQuery}
+          onChangeText={setSongQuery}
+          placeholder="Song name or YouTube/Spotify link"
+          placeholderTextColor={colors.dim}
+          returnKeyType="send"
+          onSubmitEditing={handleQueueSong}
+        />
+        <TouchableOpacity style={s.songBtn} onPress={handleQueueSong}>
+          <Text style={s.songBtnText}>Queue</Text>
+        </TouchableOpacity>
+      </View>
+      {songResult ? <Text style={s.songResultText}>{songResult}</Text> : null}
+
       {/* Tabs */}
       <View style={s.tabs}>
-        <TouchableOpacity style={[s.tab, tab === 'music' && s.tabActive]} onPress={() => setTab('music')}>
-          <Text style={[s.tabText, tab === 'music' && s.tabTextActive]}>Queue</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[s.tab, tab === 'chat' && s.tabActive]} onPress={() => setTab('chat')}>
-          <Text style={[s.tabText, tab === 'chat' && s.tabTextActive]}>Chat</Text>
-        </TouchableOpacity>
+        {['music', 'chat', 'settings'].map(t => (
+          <TouchableOpacity key={t} style={[s.tab, tab === t && s.tabActive]} onPress={() => setTab(t)}>
+            <Text style={[s.tabText, tab === t && s.tabTextActive]}>{t === 'music' ? 'Queue' : t === 'chat' ? 'Chat' : 'Settings'}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       {/* Content */}
@@ -195,13 +243,12 @@ export default function MainScreen() {
             </View>
           )}
         />
-      ) : (
+      ) : tab === 'chat' ? (
         <FlatList
           style={s.list}
           data={store.chat}
           keyExtractor={(item) => String(item.id)}
           ListEmptyComponent={<Text style={s.empty}>No messages yet</Text>}
-          inverted={false}
           renderItem={({ item }) => (
             <View style={s.chatMsg}>
               <Text style={item.bot ? s.chatBot : s.chatName}>{item.name}</Text>
@@ -209,6 +256,41 @@ export default function MainScreen() {
             </View>
           )}
         />
+      ) : (
+        <ScrollView style={s.list} contentContainerStyle={{ paddingBottom: 40 }}>
+          <Text style={s.settingsHeader}>Music Provider</Text>
+          <View style={s.providerRow}>
+            <TouchableOpacity style={[s.providerBtn, provider === 'youtube' && s.providerActive]} onPress={() => setProvider('youtube')}>
+              <Text style={[s.providerText, provider === 'youtube' && s.providerTextActive]}>YouTube</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[s.providerBtn, provider === 'spotify' && s.providerActive]} onPress={() => setProvider('spotify')}>
+              <Text style={[s.providerText, provider === 'spotify' && s.providerTextActive]}>Spotify</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={s.settingsHeader}>Economy Costs</Text>
+          <View style={s.costRow}>
+            <Text style={s.costLabel}>!song cost</Text>
+            <TextInput style={s.costInput} value={songCost} onChangeText={setSongCost} keyboardType="number-pad" />
+          </View>
+          <View style={s.costRow}>
+            <Text style={s.costLabel}>!skip cost</Text>
+            <TextInput style={s.costInput} value={skipCost} onChangeText={setSkipCost} keyboardType="number-pad" />
+          </View>
+
+          {provider === 'spotify' && (
+            <>
+              <Text style={s.settingsHeader}>Spotify Credentials</Text>
+              <Text style={s.settingsHint}>{store.spotifyConnected ? 'Connected' : store.spotifyConfigured ? 'Configured — needs auth' : 'Not configured'}</Text>
+              <TextInput style={s.settingsInput} value={spotifyId} onChangeText={setSpotifyId} placeholder="Client ID" placeholderTextColor={colors.dim} autoCapitalize="none" />
+              <TextInput style={s.settingsInput} value={spotifySecret} onChangeText={setSpotifySecret} placeholder="Client Secret" placeholderTextColor={colors.dim} autoCapitalize="none" secureTextEntry />
+            </>
+          )}
+
+          <TouchableOpacity style={s.saveBtn} onPress={handleSaveProvider}>
+            <Text style={s.saveBtnText}>Save Settings</Text>
+          </TouchableOpacity>
+        </ScrollView>
       )}
     </View>
   );
@@ -271,4 +353,24 @@ const s = StyleSheet.create({
   chatName: { color: colors.neon, fontWeight: '600', fontSize: 14 },
   chatBot: { color: colors.gold, fontWeight: '600', fontSize: 14 },
   chatText: { color: colors.text, fontSize: 14 },
+
+  songReq: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  songInput: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 10, color: colors.text, fontSize: 14 },
+  songBtn: { backgroundColor: colors.neon, borderRadius: 8, paddingHorizontal: 16, justifyContent: 'center' },
+  songBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  songResultText: { paddingHorizontal: 16, paddingVertical: 6, fontSize: 12, color: colors.green },
+
+  settingsHeader: { fontSize: 13, fontWeight: '700', color: colors.neonBright, letterSpacing: 1, marginTop: 20, marginBottom: 8 },
+  settingsHint: { fontSize: 12, color: colors.dim, marginBottom: 8 },
+  settingsInput: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 10, color: colors.text, fontSize: 14, marginBottom: 8 },
+  providerRow: { flexDirection: 'row', gap: 10 },
+  providerBtn: { flex: 1, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
+  providerActive: { borderColor: colors.neon, backgroundColor: 'rgba(180,77,255,0.1)' },
+  providerText: { color: colors.dim, fontWeight: '600', fontSize: 14 },
+  providerTextActive: { color: colors.neon },
+  costRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  costLabel: { fontSize: 14, color: colors.text, width: 80 },
+  costInput: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 10, color: colors.text, fontSize: 14 },
+  saveBtn: { marginTop: 20, backgroundColor: colors.neon, borderRadius: 8, padding: 14, alignItems: 'center' },
+  saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 });
