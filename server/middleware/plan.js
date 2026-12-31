@@ -35,13 +35,14 @@ const FREE_EVENTS = new Set([
   'chatbotReply', 'giftList',
   'rankUpdate', 'rankText', 'goalUpdate', 'hourlyRank',
   'theme', 'config', 'bridgeStatus',
+  'economySettings', 'youtubeResult', 'spotifyResult',
 ]);
 
 const PRO_EVENTS = new Set([
   'ttsAudio', 'ttsSkipPlayback', 'ttsOverloaded', 'ttsRecovered', 'ttsStatus', 'ttsForce',
   'soundRules', 'playSound',
   'ytPlay', 'musicSkip', 'musicVolume', 'songQueued', 'spotifyStatus',
-  'economySettings', 'eventRules', 'ruleAlert', 'customCommands',
+  'eventRules', 'ruleAlert', 'customCommands',
   'obsSceneSwitch', 'obsStatus', 'obsResponse',
   'gameControl', 'keystroke',
   'wheelSpin', 'wheelConfig', 'subathonControl',
